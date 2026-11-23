@@ -40,7 +40,9 @@ def make_synthetic_image(idx: int, size: int = 256) -> Image.Image:
     return Image.fromarray(rgb)
 
 
-def _generate_cover_variants(dirs: dict[str, Path], raw: Image.Image, i: int, split: str, qf: int, rows: list) -> Image.Image:
+def _generate_cover_variants(
+    dirs: dict[str, Path], raw: Image.Image, i: int, split: str, qf: int, rows: list
+) -> Image.Image:
     png_p = dirs["cover"] / f"cover_{i:04d}.png"
     raw.save(png_p)
     rows.append([str(png_p), i, split, 0, "none", 0.0, 0])
@@ -54,7 +56,9 @@ def _generate_cover_variants(dirs: dict[str, Path], raw: Image.Image, i: int, sp
     return jpeg_img
 
 
-def _generate_stego_variants(dirs: dict[str, Path], raw: Image.Image, jpg_img: Image.Image, i: int, split: str, qf: int, rows: list) -> None:
+def _generate_stego_variants(
+    dirs: dict[str, Path], raw: Image.Image, jpg_img: Image.Image, i: int, split: str, qf: int, rows: list
+) -> None:
     if i % 2 == 0:
         s_eof = dirs["stego_structural"] / f"stego_eof_{i:04d}.jpg"
         raw.save(s_eof, quality=qf)
@@ -86,7 +90,11 @@ def build_dataset(out_dir: Path, n_images: int = 60, cover_dir: Path | None = No
     for d in dirs.values():
         d.mkdir(parents=True, exist_ok=True)
 
-    real = sorted([p for p in cover_dir.glob("*.*") if p.suffix.lower() in (".png", ".jpg", ".jpeg")]) if cover_dir and cover_dir.is_dir() else []
+    real = (
+        sorted([p for p in cover_dir.glob("*.*") if p.suffix.lower() in (".png", ".jpg", ".jpeg")])
+        if cover_dir and cover_dir.is_dir()
+        else []
+    )
     total = min(len(real), n_images) if real and n_images > 0 else (len(real) if real else n_images)
     n_tr, n_va = int(total * 0.70), int(total * 0.15)
     rows: list[list] = []
@@ -99,8 +107,12 @@ def build_dataset(out_dir: Path, n_images: int = 60, cover_dir: Path | None = No
         _generate_stego_variants(dirs, raw_img, jpg_img, i, split, qf, rows)
 
     hdrs = ["path", "cover_id", "split", "label", "attack_type", "bpp", "qf"]
-    for name, flt in [("manifest.csv", lambda _: True), ("train_manifest.csv", lambda s: s == "train"),
-                      ("val_manifest.csv", lambda s: s == "val"), ("test_manifest.csv", lambda s: s == "test")]:
+    for name, flt in [
+        ("manifest.csv", lambda _: True),
+        ("train_manifest.csv", lambda s: s == "train"),
+        ("val_manifest.csv", lambda s: s == "val"),
+        ("test_manifest.csv", lambda s: s == "test"),
+    ]:
         with open(out_dir / name, "w", newline="") as f:
             csv.writer(f).writerows([hdrs] + [r for r in rows if flt(r[2])])
 

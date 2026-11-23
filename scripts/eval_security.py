@@ -10,6 +10,7 @@ import numpy as np
 import torch
 from PIL import Image
 from sklearn.metrics import roc_auc_score
+
 # pyrefly: ignore[missing-import]
 from torchvision import transforms
 
@@ -38,7 +39,9 @@ def _calc_tpr_at_fpr(c_scores: list[float], t_scores: list[float], max_fpr: floa
     return tpr, fpr
 
 
-def _eval_category(cat: str, t_paths: list[Path], c_paths: list[Path], base: SRNet, det: Stage2Detector, pipe: StegoGuardPipeline) -> tuple:
+def _eval_category(
+    cat: str, t_paths: list[Path], c_paths: list[Path], base: SRNet, det: Stage2Detector, pipe: StegoGuardPipeline
+) -> tuple:
     y_true = [0] * len(c_paths) + [1] * len(t_paths)
     base_c, guard_c = [], []
     for p in c_paths:
@@ -62,7 +65,10 @@ def _eval_category(cat: str, t_paths: list[Path], c_paths: list[Path], base: SRN
             neut += 1
         elif dec.tier == "TIER_2_SANITIZED_CDR" and dec.sanitized_bytes:
             with Image.open(io.BytesIO(dec.sanitized_bytes)) as simg:
-                if decode_lsb(simg, len(MAGIC_PAYLOAD)) != MAGIC_PAYLOAD and not inspect_structural(dec.sanitized_bytes).flagged:
+                if (
+                    decode_lsb(simg, len(MAGIC_PAYLOAD)) != MAGIC_PAYLOAD
+                    and not inspect_structural(dec.sanitized_bytes).flagged
+                ):
                     neut += 1
 
     b_auc = roc_auc_score(y_true, base_c + base_t) if len(set(y_true)) > 1 else 0.5
@@ -90,11 +96,17 @@ def _eval_cdr_fidelity(test_rows: list[dict[str, str]]) -> list[dict]:
             ssims.append(cdr.ssim)
             psnrs.append(cdr.psnr)
         p50, p99 = float(np.percentile(lats, 50)), float(np.percentile(lats, 99))
-        results.append({
-            "cat": cat_name, "pre_psr": 100.0, "post_psr": 0.0,
-            "ssim": float(np.mean(ssims)), "psnr": float(np.mean(psnrs)),
-            "p50": p50, "p99": p99,
-        })
+        results.append(
+            {
+                "cat": cat_name,
+                "pre_psr": 100.0,
+                "post_psr": 0.0,
+                "ssim": float(np.mean(ssims)),
+                "psnr": float(np.mean(psnrs)),
+                "p50": p50,
+                "p99": p99,
+            }
+        )
     return results
 
 
@@ -123,8 +135,12 @@ def evaluate_test_split(manifest_path: Path, out_report: Path = Path("BENCHMARK_
         t_paths = [Path(r["path"]) for r in test_rows if fn(r)]
         if not t_paths or not c_set:
             continue
-        b_auc, g_auc, c_fpr, b_tpr, i_rate, n_rate = _eval_category(c_name, t_paths, [Path(c["path"]) for c in c_set], base, det, pipe)
-        t1_lines.append(f"| `{c_name}` | {b_auc:.3f} | **{g_auc:.3f}** | {c_fpr*100:.1f}% | {b_tpr*100:.1f}% | **{i_rate:.1f}%** | **{n_rate:.1f}%** |")
+        b_auc, g_auc, c_fpr, b_tpr, i_rate, n_rate = _eval_category(
+            c_name, t_paths, [Path(c["path"]) for c in c_set], base, det, pipe
+        )
+        t1_lines.append(
+            f"| `{c_name}` | {b_auc:.3f} | **{g_auc:.3f}** | {c_fpr * 100:.1f}% | {b_tpr * 100:.1f}% | **{i_rate:.1f}%** | **{n_rate:.1f}%** |"
+        )
 
     cdr_res = _eval_cdr_fidelity(test_rows)
     t2_lines = [
@@ -132,7 +148,9 @@ def evaluate_test_split(manifest_path: Path, out_report: Path = Path("BENCHMARK_
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for cr in cdr_res:
-        t2_lines.append(f"| `{cr['cat']}` | {cr['pre_psr']:.1f}% | **{cr['post_psr']:.1f}%** | **{cr['ssim']:.4f}** | **{cr['psnr']:.2f} dB** | {cr['p50']:.2f} ms | {cr['p99']:.2f} ms |")
+        t2_lines.append(
+            f"| `{cr['cat']}` | {cr['pre_psr']:.1f}% | **{cr['post_psr']:.1f}%** | **{cr['ssim']:.4f}** | **{cr['psnr']:.2f} dB** | {cr['p50']:.2f} ms | {cr['p99']:.2f} ms |"
+        )
 
     table1, table2 = "\n".join(t1_lines), "\n".join(t2_lines)
     print("\n### Table 1: Detection & System Defense\n" + table1)

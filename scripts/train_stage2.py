@@ -30,15 +30,14 @@ class PairedStegoDataset(Dataset):
                     rows_by_cover[cid][bucket].append(row["path"])
 
         self.pairs: list[tuple[str, str]] = [
-            (c, s)
-            for grp in rows_by_cover.values()
-            for c in grp["cover"]
-            for s in grp["stego"]
+            (c, s) for grp in rows_by_cover.values() for c in grp["cover"] for s in grp["stego"]
         ]
-        self.to_tensor = transforms.Compose([
-            transforms.Resize((256, 256)),
-            transforms.ToTensor(),
-        ])
+        self.to_tensor = transforms.Compose(
+            [
+                transforms.Resize((256, 256)),
+                transforms.ToTensor(),
+            ]
+        )
 
     def __len__(self) -> int:
         return len(self.pairs)
@@ -56,7 +55,9 @@ class PairedStegoDataset(Dataset):
         return t_c, t_s
 
 
-def _train_epochs(model: nn.Module, loader: DataLoader, epochs: int, lr: float, device: torch.device, desc: str) -> None:
+def _train_epochs(
+    model: nn.Module, loader: DataLoader, epochs: int, lr: float, device: torch.device, desc: str
+) -> None:
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     crit = nn.CrossEntropyLoss()
     model.train()
