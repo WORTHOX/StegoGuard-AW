@@ -1,0 +1,29 @@
+# Virtual environments
+.venv/
+env/
+venv/
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Testing & Linting cache
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Operating System metadata
+.DS_Store
+Thumbs.db
+
+# Scratch scripts
+append_body_to_builder.py
+assemble_and_run.py
+refine_report.py
+test_table_extract.py

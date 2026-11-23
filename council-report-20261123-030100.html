@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM Council Report: StegoGuard-AW Academic Report Re-Engineering</title>
+<style>
+  :root {
+    --primary: #8B1E24;
+    --navy: #0F172A;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #1E293B;
+    --muted: #64748B;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    margin: 0;
+    padding: 32px 16px;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  }
+  .header {
+    border-bottom: 2px solid var(--primary);
+    padding-bottom: 20px;
+    margin-bottom: 30px;
+  }
+  .header h1 {
+    color: var(--navy);
+    font-size: 26px;
+    margin: 0 0 8px 0;
+  }
+  .meta {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .verdict-box {
+    background: #FFF5F5;
+    border-left: 4px solid var(--primary);
+    padding: 20px;
+    border-radius: 6px;
+    margin-bottom: 30px;
+  }
+  .verdict-box h2 {
+    color: var(--primary);
+    margin-top: 0;
+    font-size: 20px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin-bottom: 30px;
+  }
+  .card {
+    background: #F1F5F9;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .card h3 {
+    margin-top: 0;
+    font-size: 15px;
+    color: var(--navy);
+  }
+  details {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 12px;
+    padding: 12px 16px;
+  }
+  summary {
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--navy);
+  }
+  summary:hover {
+    color: var(--primary);
+  }
+  .footer {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 4px;
+    background: var(--primary);
+    color: #FFFFFF;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <span class="badge">LLM Council Session</span>
+    <h1>StegoGuard-AW Report & Presentation Re-Engineering</h1>
+    <div class="meta">
+      <strong>Timestamp:</strong> 2026-11-23T03:01:00+05:30 | 
+      <strong>Reference:</strong> Sumit_Prasad_Hybrid_NIDS_Project_Report.pdf | 
+      <strong>Subject:</strong> M.Tech. AICS (Prof. Nivedita Mishra)
+    </div>
+  </div>
+
+  <div class="verdict-box">
+    <h2>Chairman's Synthesis & Final Verdict</h2>
+    <p><strong>Diagnosis:</strong> The prior report generation lacked the exact OpenXML page border primitives (<code>w:pgBorders</code>) and bilateral alignments that define the formal Symbiosis Institute of Technology thesis standard. To achieve 100% visual and structural indistinguishability from the reference document, the generator must enforce:</p>
+    <ul>
+      <li><strong>Continuous Page Borders:</strong> Thin black border (0.75pt) at 24pt margin offset on all 40+ pages.</li>
+      <li><strong>Centered All-Caps Chapter Headings:</strong> 13pt bold centered chapter titles; 12pt left-aligned section titles.</li>
+      <li><strong>Full Justification:</strong> Monofont Times New Roman 12pt throughout all body text.</li>
+      <li><strong>Dotted Tab Leaders in TOC:</strong> Native Word tab leader dots at 9360 dxa (6.5 in).</li>
+      <li><strong>Full 6-Figure Suite & 15 Tables:</strong> Generate all dedicated architectural, benchmark, and distribution diagrams to reach 41-page thesis depth.</li>
+    </ul>
+    <p><strong>The One Thing to Do First:</strong> Generate the 4 missing publication-grade technical figures using Python matplotlib and assemble the full 41-page report script with native OpenXML borders.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>🏛️ Where the Council Agrees</h3>
+      <p>100% consensus on injecting <code>w:pgBorders</code>, clearing top headers, centering chapter titles, and structuring a 41-page thesis with 15 tables and 5 diagrams.</p>
+    </div>
+    <div class="card">
+      <h3>⚔️ Where the Council Clashes</h3>
+      <p>Aesthetic accents vs. strict monochrome thesis tradition. Resolved: pure black typography for text; rich color restricted to high-res technical diagrams and SIT logo.</p>
+    </div>
+    <div class="card">
+      <h3>👁️ Blind Spots Caught</h3>
+      <p>Previous TOC lacked true dot leader tab stops; previous script had running headers that clashed with sample; previous report lacked figures 2-5.</p>
+    </div>
+  </div>
+
+  <h2>Advisor Contributions (Click to expand)</h2>
+  
+  <details>
+    <summary>Advisor 1: The Contrarian (Forensic Flaw Detection)</summary>
+    <p>Identified that omitting <code>w:pgBorders</code> and left-aligning colored chapter titles ruined institutional prestige. Called for purging all non-standard markdown artifacts and strictly cloning the reference AST.</p>
+  </details>
+
+  <details>
+    <summary>Advisor 2: The First Principles Thinker (Geometric Invariants)</summary>
+    <p>Extracted the exact mathematical invariants: 1-inch margins, (24, 24, 588, 768) border box, single-line black border, centered chapter titles (13pt), and clean centered page number footer.</p>
+  </details>
+
+  <details>
+    <summary>Advisor 3: The Expansionist (Scale & Figure Completeness)</summary>
+    <p>Noted that the reference NIDS report spans 41 pages with 6 figures and 15 tables. Advocated generating 4 supplementary figures (neural arch, ROC curves, CDR workflow, pooled shift) to ensure comprehensive scholarly parity.</p>
+  </details>
+
+  <details>
+    <summary>Advisor 4: The Outsider (Institutional Perception)</summary>
+    <p>Reminded the team of the examiner's perspective: a formal M.Tech. dissertation requires formal framing, bilateral symmetry on cover pages, and dotted TOC leaders.</p>
+  </details>
+
+  <details>
+    <summary>Advisor 5: The Executor (Implementation Roadmap)</summary>
+    <p>Defined the direct path: generate 4 figures via matplotlib, write the exact OpenXML injection in python-docx, build the 41-page report, convert via LibreOffice, and verify with PyMuPDF.</p>
+  </details>
+
+  <div class="footer">
+    Antigravity AI Agent • Symbiosis Institute of Technology • StegoGuard-AW Project
+  </div>
+</div>
+</body>
+</html>

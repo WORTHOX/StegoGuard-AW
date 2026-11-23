@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stegoguard"
+version = "0.1.0"
+description = "StegoGuard-AW: Active-Warden Hybrid Deep Learning Image Steganalysis"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+include = ["stegoguard*"]
+
+[tool.ruff]
+exclude = [
+    "legacy",
+    ".venv",
+    "build_stegoguard_presentation.py",
+    "build_stegoguard_report.py",
+    "build_stegoguard_speaker_guide.py",
+    "generate_architecture_diagram.py",
+]
+line-length = 120
+
+[tool.ruff.lint]
+ignore = ["B008"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
