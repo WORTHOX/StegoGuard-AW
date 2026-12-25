@@ -1,0 +1,100 @@
+{
+  "device": "mps",
+  "seed": 42,
+  "dataset_sha256": "6623bcebb841b8b596fb24552ce4e22f758cb20965d8fc93c80d81b462ea9937",
+  "models": {
+    "png_spatial": {
+      "tag": "png_spatial",
+      "val_auc": 0.9916,
+      "test_auc": 0.9988,
+      "T": 2.1,
+      "ood": -1.874,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.1693,
+          "val_auc": 0.9904,
+          "sec": 114.7
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.0448,
+          "val_auc": 0.9879,
+          "sec": 111.1
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.0261,
+          "val_auc": 0.9916,
+          "sec": 120.1
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.0128,
+          "val_auc": 0.9895,
+          "sec": 129.4
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.0072,
+          "val_auc": 0.9873,
+          "sec": 129.3
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.0043,
+          "val_auc": 0.9914,
+          "sec": 120.1
+        }
+      ],
+      "srm_linear_val_auc": 0.9697
+    },
+    "jpeg_dct": {
+      "tag": "jpeg_dct",
+      "val_auc": 0.5363,
+      "test_auc": 0.5098,
+      "T": 4.0,
+      "ood": -2.489,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.6978,
+          "val_auc": 0.5172,
+          "sec": 55.1
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.6923,
+          "val_auc": 0.5218,
+          "sec": 53.6
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.6789,
+          "val_auc": 0.5363,
+          "sec": 53.8
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.6583,
+          "val_auc": 0.5228,
+          "sec": 53.7
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.6365,
+          "val_auc": 0.5246,
+          "sec": 63.8
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.6266,
+          "val_auc": 0.525,
+          "sec": 67.7
+        }
+      ],
+      "srm_linear_val_auc": 0.5315
+    }
+  },
+  "promoted_stage2": "srm_cnn_png.pt"
+}

@@ -1,6 +1,7 @@
 """Single source of truth configuration for StegoGuard-AW."""
 
 from dataclasses import dataclass
+from typing import Literal
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,7 +17,7 @@ class StegoGuardConfig:
     entropy_threshold: float = 7.5
     min_chunk_bytes_for_entropy: int = 4096
 
-    # Stage 2: Dual-Stream DL & OOD Gate
+    # Stage 2: SRM / DL & OOD Gate
     tau_low: float = 0.25
     tau_high: float = 0.85
     ood_energy_percentile: float = 95.0
@@ -26,6 +27,11 @@ class StegoGuardConfig:
     min_psnr_db: float = 36.0
     cdr_micro_rescale: float = 0.98
     cdr_jpeg_qf: int = 92
+
+    # Stage 4 & Serving Policy
+    policy_mode: Literal["strict", "tiered"] = "strict"
+    max_senders: int = 1000
+    rate_limit_per_min: int = 60
 
     # Global Reproducibility
     seed: int = 42

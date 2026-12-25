@@ -1,32 +1,16 @@
-"""Generates scientifically sound benchmark dataset with strict splits and matched JPEG QF."""
+"""Generates lightweight synthetic smoke dataset for fast CI unit tests."""
 
 import argparse
 import csv
-import io
-import os
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, PngImagePlugin
 
-MAGIC_PAYLOAD = b"STEGOGUARD_TEST_PAYLOAD_V1_2026"
+from stegoguard.config import DEFAULT_CONFIG
+from stegoguard.stego_utils import MAGIC_PAYLOAD, decode_lsb, encode_jpeg_dct, encode_lsb, make_payload
 
-
-def encode_lsb(img: Image.Image, payload: bytes) -> Image.Image:
-    """Embeds byte payload into LSB of image array."""
-    arr = np.array(img, dtype=np.uint8)
-    bits = np.unpackbits(np.frombuffer(payload, dtype=np.uint8))
-    flat = arr.flatten()
-    n = min(len(bits), len(flat))
-    flat[:n] = (flat[:n] & 0xFE) | bits[:n]
-    return Image.fromarray(flat.reshape(arr.shape))
-
-
-def decode_lsb(img: Image.Image, n_bytes: int) -> bytes:
-    """Extracts byte payload from image LSB."""
-    arr = np.array(img, dtype=np.uint8)
-    flat = arr.flatten()[: n_bytes * 8]
-    return np.packbits((flat & 1).astype(np.uint8)).tobytes()
+__all__ = ["MAGIC_PAYLOAD", "build_dataset", "decode_lsb", "encode_lsb", "make_synthetic_image"]
 
 
 def make_synthetic_image(idx: int, size: int = 256) -> Image.Image:
@@ -36,92 +20,70 @@ def make_synthetic_image(idx: int, size: int = 256) -> Image.Image:
     xx, yy = np.meshgrid(x, x)
     base = (np.sin(xx + idx) * np.cos(yy) * 50 + 128).astype(np.int16)
     noise = rng.integers(-40, 40, (size, size, 3), dtype=np.int16)
-    rgb = np.clip(base[:, :, None] + noise, 0, 255).astype(np.uint8)
-    return Image.fromarray(rgb)
+    return Image.fromarray(np.clip(base[:, :, None] + noise, 0, 255).astype(np.uint8))
 
 
-def _generate_cover_variants(
-    dirs: dict[str, Path], raw: Image.Image, i: int, split: str, qf: int, rows: list
-) -> Image.Image:
-    png_p = dirs["cover"] / f"cover_{i:04d}.png"
-    raw.save(png_p)
-    rows.append([str(png_p), i, split, 0, "none", 0.0, 0])
-
-    buf = io.BytesIO()
-    raw.save(buf, format="JPEG", quality=qf)
-    jpeg_img = Image.open(io.BytesIO(buf.getvalue())).convert("RGB")
-    jpg_p = dirs["cover"] / f"cover_{i:04d}_qf{qf}.jpg"
-    raw.save(jpg_p, quality=qf)
-    rows.append([str(jpg_p), i, split, 0, "none", 0.0, qf])
-    return jpeg_img
-
-
-def _generate_stego_variants(
-    dirs: dict[str, Path], raw: Image.Image, jpg_img: Image.Image, i: int, split: str, qf: int, rows: list
-) -> None:
-    if i % 2 == 0:
-        s_eof = dirs["stego_structural"] / f"stego_eof_{i:04d}.jpg"
-        raw.save(s_eof, quality=qf)
-        with open(s_eof, "ab") as f:
-            f.write(os.urandom(512))
-        rows.append([str(s_eof), i, split, 1, "structural_eof", 0.0, qf])
-    else:
-        s_chk = dirs["stego_structural"] / f"stego_chunk_{i:04d}.png"
-        info = PngImagePlugin.PngInfo()
-        info.add_text("Comment", os.urandom(512).hex())
-        raw.save(s_chk, pnginfo=info)
-        rows.append([str(s_chk), i, split, 1, "structural_chunk", 0.0, 0])
-
-    bpp = 0.2 if i % 2 == 0 else 0.4
-    n_bytes = max(len(MAGIC_PAYLOAD), int((256 * 256 * 3 * bpp) / 8))
-    payload = (MAGIC_PAYLOAD * (n_bytes // len(MAGIC_PAYLOAD) + 1))[:n_bytes]
-    lsb_p = dirs["stego_lsb"] / f"stego_lsb_{bpp}_{i:04d}.png"
-    encode_lsb(raw, payload).save(lsb_p)
-    rows.append([str(lsb_p), i, split, 1, "lsb", bpp, 0])
-
-    shift_p = dirs["stego_jpeg_shift"] / f"shift_qf{qf}_{i:04d}.jpg"
-    encode_lsb(jpg_img, payload).save(shift_p, quality=qf)
-    rows.append([str(shift_p), i, split, 1, "jpeg_shift", bpp, qf])
-
-
-def build_dataset(out_dir: Path, n_images: int = 60, cover_dir: Path | None = None) -> None:
-    """Builds benchmark dataset with 70/15/15 image-level split and matched QFs."""
+def build_dataset(out_dir: Path, n_images: int = 40, seed: int = 42) -> None:
+    """Builds 4-category smoke dataset with >=4KB PNG chunks and real JPEG DCT stego."""
     dirs = {k: out_dir / k for k in ("cover", "stego_structural", "stego_lsb", "stego_jpeg_shift")}
     for d in dirs.values():
         d.mkdir(parents=True, exist_ok=True)
-
-    real = (
-        sorted([p for p in cover_dir.glob("*.*") if p.suffix.lower() in (".png", ".jpg", ".jpeg")])
-        if cover_dir and cover_dir.is_dir()
-        else []
-    )
-    total = min(len(real), n_images) if real and n_images > 0 else (len(real) if real else n_images)
-    n_tr, n_va = int(total * 0.70), int(total * 0.15)
+    rng = np.random.default_rng(seed)
+    n_tr, n_va = int(n_images * 0.70), int(n_images * 0.15)
+    chunk_bytes = DEFAULT_CONFIG.min_chunk_bytes_for_entropy + 512
     rows: list[list] = []
 
-    for i in range(total):
+    for i in range(n_images):
         split = "train" if i < n_tr else ("val" if i < n_tr + n_va else "test")
         qf = 80 if split == "test" else (75 if i % 2 == 0 else 95)
-        raw_img = Image.open(real[i]).convert("RGB").resize((256, 256)) if real else make_synthetic_image(i)
-        jpg_img = _generate_cover_variants(dirs, raw_img, i, split, qf, rows)
-        _generate_stego_variants(dirs, raw_img, jpg_img, i, split, qf, rows)
+        raw = make_synthetic_image(i)
+
+        png_cov = dirs["cover"] / f"cover_{i:04d}.png"
+        raw.save(png_cov)
+        rows.append([str(png_cov), i, split, 0, "none", 0.0, 0])
+
+        jpg_cov = dirs["cover"] / f"cover_{i:04d}_qf{qf}.jpg"
+        raw.save(jpg_cov, format="JPEG", quality=qf)
+        rows.append([str(jpg_cov), i, split, 0, "none", 0.0, qf])
+
+        if i % 2 == 0:
+            s_eof = dirs["stego_structural"] / f"stego_eof_{i:04d}.jpg"
+            raw.save(s_eof, format="JPEG", quality=qf)
+            with open(s_eof, "ab") as f:
+                f.write(rng.bytes(512))
+            rows.append([str(s_eof), i, split, 1, "structural_eof", 0.0, qf])
+        else:
+            s_chk = dirs["stego_structural"] / f"stego_chunk_{i:04d}.png"
+            info = PngImagePlugin.PngInfo()
+            info.add_text("Comment", rng.bytes(chunk_bytes).hex())
+            raw.save(s_chk, pnginfo=info)
+            rows.append([str(s_chk), i, split, 1, "structural_chunk", 0.0, 0])
+
+        bpp = 0.2 if i % 2 == 0 else 0.4
+        payload = make_payload(max(len(MAGIC_PAYLOAD), int((256 * 256 * 3 * bpp) / 8)))
+        lsb_p = dirs["stego_lsb"] / f"stego_lsb_{bpp}_{i:04d}.png"
+        encode_lsb(raw, payload, bit_plane=0).save(lsb_p)
+        rows.append([str(lsb_p), i, split, 1, "lsb", bpp, 0])
+
+        dct_p = dirs["stego_jpeg_shift"] / f"dct_qf{qf}_{i:04d}.jpg"
+        encode_jpeg_dct(jpg_cov, dct_p, MAGIC_PAYLOAD)
+        rows.append([str(dct_p), i, split, 1, "jpeg_dct", 0.05, qf])
 
     hdrs = ["path", "cover_id", "split", "label", "attack_type", "bpp", "qf"]
-    for name, flt in [
+    for name, fn in [
         ("manifest.csv", lambda _: True),
         ("train_manifest.csv", lambda s: s == "train"),
         ("val_manifest.csv", lambda s: s == "val"),
         ("test_manifest.csv", lambda s: s == "test"),
     ]:
         with open(out_dir / name, "w", newline="") as f:
-            csv.writer(f).writerows([hdrs] + [r for r in rows if flt(r[2])])
+            csv.writer(f).writerows([hdrs] + [r for r in rows if fn(r[2])])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, default=Path("data/smoke"))
-    parser.add_argument("--cover-dir", type=Path, default=None)
-    parser.add_argument("--n", type=int, default=60)
+    parser.add_argument("--n", type=int, default=40)
     args = parser.parse_args()
-    build_dataset(args.out, args.n, cover_dir=args.cover_dir)
-    print(f"Dataset generated at {args.out} (covers: {args.n}, cover_dir: {args.cover_dir})")
+    build_dataset(args.out, args.n)
+    print(f"Smoke dataset generated at {args.out} ({args.n} synthetic covers)")

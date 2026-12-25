@@ -12,18 +12,21 @@ dist/
 build/
 *.egg
 
-# Testing & Linting cache
+# Testing & linting caches
 .pytest_cache/
 .ruff_cache/
 .coverage
 htmlcov/
 
-# Operating System metadata
+# OS metadata
 .DS_Store
 Thumbs.db
 
-# Scratch scripts
-append_body_to_builder.py
-assemble_and_run.py
-refine_report.py
-test_table_extract.py
+# Large datasets, model checkpoints, and generated figures
+data/raw_real/
+data/raw_div2k/
+data/real/
+data/div2k/
+checkpoints/*.pt
+checkpoints/*.npz
+results/*.png

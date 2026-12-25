@@ -1,14 +1,19 @@
-"""Stage 2: Dual-Stream Deep Steganalysis Detector with Calibration & OOD Gating."""
+"""Stage 2: Calibrated Steganalysis Detector with Energy-Based OOD Gating."""
 
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import torch
 from torch import Tensor, nn
 
 from stegoguard.models.baseline_srnet import SRNet
 from stegoguard.models.spectral_branch import SpectralBranch
+from stegoguard.models.srm_cnn import CompactSRMNet
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CHECKPOINT = PROJECT_ROOT / "checkpoints" / "stegoguard_stage2.pt"
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,7 +27,7 @@ class DetectionResult:
 
 
 class DualStreamStegoNet(nn.Module):
-    """Dual-stream fusion architecture (SRNet spatial + FFT/spectral branch)."""
+    """Dual-stream fusion architecture (SRNet spatial + 2D FFT spectral branch)."""
 
     def __init__(self, in_channels: int = 3, num_classes: int = 2) -> None:
         super().__init__()
@@ -37,54 +42,88 @@ class DualStreamStegoNet(nn.Module):
         )
 
     def forward(self, x: Tensor) -> Tensor:
-        z_spat = self.spatial.forward_features(x)
-        z_spec = self.spectral(x)
-        return self.fusion(torch.cat([z_spat, z_spec], dim=1))
+        return self.fusion(torch.cat([self.spatial.forward_features(x), self.spectral(x)], dim=1))
+
+
+def _build_model(model_type: str) -> nn.Module:
+    if model_type == "srm_cnn":
+        return CompactSRMNet()
+    if model_type == "srnet":
+        return SRNet()
+    return DualStreamStegoNet()
+
+
+def _infer_model_type(state_dict: dict[str, Any]) -> str:
+    keys = state_dict.keys()
+    if any(k.startswith("srm.") for k in keys):
+        return "srm_cnn"
+    if any(k.startswith("spatial.") for k in keys):
+        return "dual_stream"
+    return "srnet"
 
 
 class Stage2Detector:
-    """Inference engine with temperature scaling calibration and energy-based OOD gating."""
+    """Inference engine preserving checkpoint calibration, OOD threshold, and provenance."""
 
     def __init__(
         self,
-        model: DualStreamStegoNet | None = None,
+        model: nn.Module | None = None,
         weights_path: Path | str | None = None,
         temperature: float = 1.2,
         ood_threshold: float = -0.5,
         device: str | None = None,
+        input_scale: float = 255.0,
     ) -> None:
         dev = device or (
             "mps" if torch.backends.mps.is_available() else ("cuda" if torch.cuda.is_available() else "cpu")
         )
         self.device = torch.device(dev)
-        self.model = model or DualStreamStegoNet()
-        if weights_path and Path(weights_path).is_file():
-            ckpt = torch.load(weights_path, map_location=self.device)
-            if isinstance(ckpt, dict) and "model" in ckpt:
-                self.model.load_state_dict(ckpt["model"])
-                self.temperature = float(ckpt.get("temperature", temperature))
-                self.ood_threshold = float(ckpt.get("ood_threshold", ood_threshold))
-            elif isinstance(ckpt, dict):
-                self.model.load_state_dict(ckpt)
-        self.model.to(self.device).eval()
-        self.temperature = max(1e-3, temperature)
+        self.temperature = temperature
         self.ood_threshold = ood_threshold
+        self.input_scale = input_scale
+        self.model_type = "srm_cnn" if model is None else type(model).__name__.lower()
+        self.val_clean_scores: list[float] = []
+        self.dataset_sha256: str = ""
+        self.checkpoint_loaded = False
+
+        if weights_path and Path(weights_path).is_file():
+            ckpt = torch.load(Path(weights_path), map_location=self.device, weights_only=True)
+            if isinstance(ckpt, dict) and "model" in ckpt:
+                sd = ckpt["model"]
+                self.model_type = str(ckpt.get("model_type") or _infer_model_type(sd))
+                self.temperature = float(ckpt.get("temperature", self.temperature))
+                self.ood_threshold = float(ckpt.get("ood_threshold", self.ood_threshold))
+                self.input_scale = float(ckpt.get("input_scale", 255.0 if self.model_type == "srm_cnn" else 1.0))
+                self.val_clean_scores = [float(s) for s in ckpt.get("val_clean_scores", [])]
+                self.dataset_sha256 = str(ckpt.get("dataset_sha256", ""))
+            else:
+                sd = ckpt
+                self.model_type = _infer_model_type(sd)
+                self.input_scale = 255.0 if self.model_type == "srm_cnn" else 1.0
+            self.model = model if model is not None else _build_model(self.model_type)
+            self.model.load_state_dict(sd)
+            self.checkpoint_loaded = True
+        else:
+            self.model = model if model is not None else CompactSRMNet()
+
+        self.temperature = max(1e-3, self.temperature)
+        self.model.to(self.device).eval()
 
     def predict(self, image_tensor: Tensor) -> DetectionResult:
-        """Inference returning calibrated probability, energy OOD score, and latency."""
+        """Runs calibrated inference on a [0, 1] RGB tensor, returning prob, energy, and OOD."""
         t0 = time.perf_counter()
         if image_tensor.ndim == 3:
             image_tensor = image_tensor.unsqueeze(0)
-        x = image_tensor.to(self.device, dtype=torch.float32)
+        x = image_tensor.to(self.device, dtype=torch.float32) * self.input_scale
 
         with torch.no_grad():
-            logits = self.model(x)
-            scaled_logits = logits / self.temperature
-            probs = torch.softmax(scaled_logits, dim=-1)
-            prob_stego = float(probs[0, 1].item())
-            # Energy E(x) = -T * logsumexp(logits / T)
+            scaled_logits = self.model(x) / self.temperature
+            prob_stego = float(torch.softmax(scaled_logits, dim=-1)[0, 1].item())
             energy = float((-self.temperature * torch.logsumexp(scaled_logits, dim=-1)[0]).item())
 
-        is_ood = energy > self.ood_threshold
-        latency = (time.perf_counter() - t0) * 1000.0
-        return DetectionResult(prob_stego=prob_stego, energy_score=energy, is_ood=is_ood, latency_ms=latency)
+        return DetectionResult(
+            prob_stego=prob_stego,
+            energy_score=energy,
+            is_ood=energy > self.ood_threshold,
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+        )

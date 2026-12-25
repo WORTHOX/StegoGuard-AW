@@ -1,140 +1,113 @@
-# StegoGuard-AW: Active-Warden Hybrid Deep Learning Image Steganalysis
+# StegoGuard-AW: Active-Warden Hybrid Image Steganalysis Gateway
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch 2.x](https://img.shields.io/badge/PyTorch-2.x-red.svg)](https://pytorch.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-green.svg)](https://fastapi.tiangolo.com/)
-[![Tests](https://img.shields.io/badge/tests-20%2F20%20passed-brightgreen.svg)]()
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-green.svg)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An enterprise-grade, defense-in-depth image steganalysis gateway combining multi-stage pre-flight security, byte-level structural verification, dual-stream deep neural networks with calibrated energy-based OOD gating, and Content Disarm & Reconstruction (Active Warden CDR).
+An Active-Warden, defense-in-depth image steganalysis gateway combining strict container/parser security, unconditional canonical Content Disarm & Reconstruction (CDR), a compact 30-kernel SRM high-pass residual CNN (`71,730` trainable parameters, **315 KB**) trained on uncompressed DIV2K tiles, calibrated energy-based Out-of-Distribution (OOD) gating, and a sender-level Mann–Whitney U pooled covert-channel monitor.
 
-Developed as part of the M.Tech AI & Cyber Security curriculum at **Symbiosis Institute of Technology (SIT), Pune** by **Akshay Kate** & **Sumit Kumar**.
-
----
-
-## Architecture Overview
-
-```
-                      ┌─────────────────────────────────────────┐
-                      │             Incoming Image              │
-                      └────────────────────┬────────────────────┘
-                                           │
-                                           ▼
-                      ┌─────────────────────────────────────────┐
-                      │    Stage 0: Pre-Flight Security Gate    │
-                      │  Header-only checks, Decompression Bomb │
-                      └────────────────────┬────────────────────┘
-                                           │
-                                           ▼
-                      ┌─────────────────────────────────────────┐
-                      │     Stage 1: Structural Audit Gate      │
-                      │   EOF trailer bytes, EXIF/tEXt chunks   │
-                      └──────────────┬───────────────────┬──────┘
-                                     │ Flagged           │ Clean
-                                     │                   ▼
-                                     │  ┌────────────────────────────────────────┐
-                                     │  │      Stage 2: Dual-Stream Network      │
-                                     │  │  Stream A: SRNet (Spatial Residuals)   │
-                                     │  │  Stream B: 2D FFT (Spectral Anomalies) │
-                                     │  │  + Temperature Scaling & Energy OOD   │
-                                     │  └──────────────────┬─────────────────────┘
-                                     │                     │
-                                     ▼                     ▼
-              ┌──────────────────────────────────────────────────────────────┐
-              │                     3-Tier Policy Engine                     │
-              ├────────────────────────┬───────────────────┬─────────────────┤
-              │   Tier 1: CLEAN PASS   │  Tier 2: CDR WARDEN│ Tier 3: BLOCKED │
-              │   P < 0.35 & In-Dist  │ Suspicious / OOD  │  Known Payload  │
-              └────────────────────────┴─────────┬─────────┴─────────────────┘
-                                                 │
-                                                 ▼
-                               ┌───────────────────────────────────┐
-                               │     Stage 3: Active-Warden CDR    │
-                               │ Micro-denoising + LSB destruction │
-                               │   (0% PSR, SSIM > 0.99, > 45 dB)  │
-                               └───────────────────────────────────┘
-                                                 │
-                                                 ▼
-                               ┌───────────────────────────────────┐
-                               │  Stage 4: Pooled Campaign Monitor │
-                               │  Sliding-window Mann-Whitney U    │
-                               └───────────────────────────────────┘
-```
+Developed for the M.Tech. AI in Cyber Security (AICS) programme at **Symbiosis Institute of Technology (SIT), Pune** by **Akshay Aniruddha Kate** & **Sumit Prasad** under the guidance of **Prof. Nivedita Mishra**.
 
 ---
 
-## Key Features
+## Architecture & Policy Modes
 
-1. **Stage 0: Pre-Flight Gate (`stegoguard/stage0_preflight.py`)**
-   - Header-only image inspection avoiding decompression bombs (`Image.MAX_IMAGE_PIXELS` safe containment).
-   - Magic byte validation preventing polyglot extension spoofing.
-
-2. **Stage 1: Structural Gate (`stegoguard/stage1_structural.py`)**
-   - Scans trailing bytes past JPEG `0xFFD9` (EOI) and PNG `IEND`.
-   - Shannon entropy audit on EXIF, XMP, ICC, and PNG ancillary chunks (`> 7.5` bits/byte flagged).
-   - Embedded archive/executable signatures detection (ZIP, ELF, PE, PHP, scripts).
-
-3. **Stage 2: Dual-Stream Deep Learning & OOD Gating (`stegoguard/stage2_detector.py`)**
-   - **Stream A**: PyTorch 2.x implementation of `SRNet` capturing subtle spatial pixel noise residuals.
-   - **Stream B**: 2D FFT radial spectrum branch capturing high-frequency and DCT domain shifts.
-   - **Temperature Calibration & Free Energy Score**: $E(x) = -T \cdot \log \sum e^{z_i / T}$ flags Cover-Source Mismatch (CSM) into Tier 2 rather than causing false-negative leaks.
-
-4. **Stage 3: Active-Warden CDR (`stegoguard/stage3_cdr.py`)**
-   - Lossless metadata scrubbing (strips EXIF, ICC, comments, extra chunks).
-   - Perceptual active sanitization (Gaussian micro-denoising + controlled dithering) eliminating 100% of spatial/frequency stego payloads with **SSIM > 0.99** and **PSNR > 45 dB**.
-
-5. **Stage 4: Enterprise Pooled Campaign Monitor (`stegoguard/stage4_pooled.py`)**
-   - In-memory per-sender sliding-window tracker executing one-sided Mann-Whitney U testing to detect low-bpp distributed covert channels.
+- **Stage 0 (`stegoguard/stage0_preflight.py`):** Header-only magic/extension check, size cap (`max_file_mb = 20`), and thread-safe decompression-bomb guard (`safe_max_pixels`, `max_pixels = 25_000_000`).
+- **Stage 1 (`stegoguard/stage1_structural.py`):** Sequential JPEG marker walker (catching `\xff\xd9` polyglot EOF appends), bounds-checked PNG chunk parser failing closed on malformed `chunk_len` or missing `IEND`, zlib-inflated `iCCP`/`zTXt`/`iTXt` inspection (`min_chunk_bytes_for_entropy = 4096`), and validated DOS/PE (`e_lfanew -> PE\x00\x00`) plus script/archive signature checks.
+- **Stage 2 (`stegoguard/stage2_detector.py`, `stegoguard/models/srm_cnn.py`):** Fixed L1-normalized 30-kernel Fridrich SRM high-pass frontend with TLU truncation (`±3.0`) and a `71,730`-param depthwise-separable CNN (`CompactSRMNet`). Saves and restores temperature calibration (`T`), energy OOD threshold, `val_clean_scores`, `input_scale`, `model_type`, and dataset SHA-256 provenance cleanly.
+- **Stage 3 (`stegoguard/stage3_cdr.py`):** Active-Warden CDR using EXIF orientation normalization, `0.98 → 1.0` Lanczos micro-rescale, OS-CSPRNG (`secrets.token_bytes`) 2-LSB disruption (bit-planes `0` and `1`), and canonical re-encoding (`JPEG QF = 92`). Fidelity (SSIM/PSNR) is measured *after* JPEG re-encoding on the exact returned bytes.
+- **Stage 4 (`stegoguard/stage4_pooled.py`):** Thread-safe, LRU-bounded (`max_senders = 1000`) sliding-window Mann–Whitney U monitor calibrated from the loaded checkpoint's `val_clean_scores` (no hardcoded baseline).
+- **Orchestrator (`stegoguard/pipeline.py`):** Single fail-closed image decode supporting two modes from `stegoguard/config.py`:
+  - `policy_mode = "strict"` *(default)*: Stage 1 attacks → `TIER_3_BLOCKED`; all valid images receive unconditional Active-Warden CDR (`TIER_2_SANITIZED_CDR`) while Stage 2 + Stage 4 run as non-blocking telemetry/SOC alerting.
+  - `policy_mode = "tiered"`: `prob_stego < tau_low (0.25)` and in-distribution → `TIER_1_CLEAN` (`lossless_strip`); uncertain or OOD → `TIER_2_SANITIZED_CDR`; `prob_stego >= tau_high (0.85)` and in-distribution → `TIER_3_BLOCKED`.
+- **Explainability Label:** Tier 3 / alert views emit a lightweight 16×16 grayscale gradient **Pixel Edge Map** (explicitly labeled as such, not Grad-CAM).
 
 ---
 
-## Empirical Security Benchmark (Real MS COCO Images)
+## Verified Benchmark (Held-Out Uncompressed DIV2K Test Split)
 
-Tested on **300 held-out images** (60 clean covers, 240 threat images across 3 categories) generated from 400 real MS COCO images under a strict **70/15/15 image-level split** (zero cover-twin leakage).
+All tables below come verbatim from `results/benchmark_report.json` (`test_manifest_sha256: 7ff0ca9374fb6c6b...`, **588 clean covers** `[300 PNG, 288 JPEG]` and **1,198 threat images**, strictly split 70/15/15 by **source 2K photo ID** across 100 DIV2K scenes; **100.00%** pre-CDR payload survival verified on `3974/3974` LSB/LSB±1 and `1937/1937` `jpegio` quantized-DCT samples). See [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md) for full Wilson 95% CIs and latency details.
 
-### Table 1: Detection & System Defense
-| Threat Vector | Baseline AUC | StegoGuard AUC | Cover FPR | Baseline TPR | StegoGuard Tier-2/3 Intercept Rate | Effective Neutralization Rate |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `stego_structural` | 0.499 | **0.917** | 5.0% | 3.3% | **100.0%** | **100.0%** |
-| `stego_lsb` | 0.504 | **0.356** | 5.0% | 3.3% | **100.0%** | **100.0%** |
-| `stego_jpeg_shift (QF80)` | 0.506 | **0.495** | 5.0% | 5.0% | **100.0%** | **100.0%** |
+### 1. Stage 1 Deterministic Structural Gate (`p50 = 0.393 ms`, `p99 = 1.044 ms`)
+| Subset | Count | Flagged Rate | 95% Wilson CI |
+| :--- | :---: | :---: | :---: |
+| Clean PNG (`iCCP`-safe) | 0/300 | **0.00%** | (0.0, 0.0126) |
+| Clean JPEG | 0/288 | **0.00%** | (0.0, 0.0132) |
+| `structural_chunk` (`>=4 KB`) | 40/40 | **100.0%** | (0.9124, 1.0) |
+| `structural_chunk_malformed` | 40/40 | **100.0%** | (0.9124, 1.0) |
+| `structural_eof` | 40/40 | **100.0%** | (0.9124, 1.0) |
+| `structural_eof_polyglot` (`\xff\xd9`) | 40/40 | **100.0%** | (0.9124, 1.0) |
 
-### Table 2: Active Warden CDR Sanitization & Speed
-| Threat Category | Pre-CDR PSR | Post-CDR PSR | Mean SSIM | Mean PSNR | p50 Latency (ms) | p99 Latency (ms) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `stego_structural` | 100.0% | **0.0%** | **0.9961** | **45.26 dB** | 9.20 ms | 10.76 ms |
-| `stego_lsb` | 100.0% | **0.0%** | **0.9961** | **45.21 dB** | 12.48 ms | 13.13 ms |
-| `stego_jpeg_shift (QF80)` | 100.0% | **0.0%** | **0.9962** | **45.28 dB** | 8.19 ms | 9.16 ms |
+*(Also verified **0/400 (0.00%)** false positives on clean real MS COCO PNGs containing zlib-compressed `iCCP` profiles, down from 152/400 = 38.0% prior to hardening.)*
+
+### 2. Stage 2 Detection (Strictly Matched Format & QF)
+| Threat Subset | RS AUC | SRM+LogReg AUC | CompactSRM-CNN AUC (`TPR@1%FPR` / `ECE`) | Legacy 1-epoch SRNet AUC |
+| :--- | :---: | :---: | :---: | :---: |
+| `lsb_rep (all)` | 0.8377 | 0.8714 | **0.9986** (96.7% / 0.0432) | 0.5010 |
+| `lsb_match (all)` | 0.7855 | 0.8715 | **0.9986** (95.7% / 0.0493) | 0.5008 |
+| `lsb_bp1 (2nd LSB)` | 0.5136 | 0.7894 | **0.9998** (99.3% / 0.0482) | 0.5005 |
+| `jpeg_dct (QF80, unseen)` | — | 0.5426 | 0.5086 (0.7% / 0.0073) | 0.4997 |
+| `lsb_match (bpp=0.05)` | 0.6645 | 0.7159 | **0.9948** (84.0% / 0.0562) | 0.5068 |
+| `lsb_match (bpp=0.1)` | 0.7682 | 0.8536 | **0.9999** (100.0% / 0.0559) | 0.5013 |
+| `lsb_match (bpp=0.2)` | 0.8084 | 0.9373 | **0.9997** (98.7% / 0.0528) | 0.4928 |
+| `lsb_match (bpp=0.4)` | 0.9011 | 0.9790 | **1.0000** (100.0% / 0.0544) | 0.5021 |
+
+### 3. Stage 3 Active-Warden CDR (Measured Pre vs Post PSR, BER & Post-Encode Fidelity)
+| Threat Vector | N | Pre-CDR PSR | Post-CDR PSR | Pre BER | Post BER | Mean SSIM | Mean PSNR | p50 / p99 ms |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `structural_eof` | 40 | 100.0% | **0.0%** | — | — | **0.9878** | **41.55 dB** | 13.7 / 37.1 |
+| `structural_eof_polyglot` | 40 | 100.0% | **0.0%** | — | — | **0.9881** | **42.33 dB** | 10.6 / 11.6 |
+| `structural_chunk` | 40 | 100.0% | **0.0%** | — | — | **0.9773** | **40.81 dB** | 12.8 / 14.8 |
+| `lsb_rep` | 300 | 100.0% | **0.0%** | 0.0% | **50.0%** | **0.9770** | **40.76 dB** | 12.3 / 12.7 |
+| `lsb_match` | 300 | 100.0% | **0.0%** | 0.0% | **49.9%** | **0.9769** | **40.75 dB** | 12.3 / 12.7 |
+| `lsb_bp1` | 150 | 100.0% | **0.0%** | 0.0% | **50.0%** | **0.9772** | **40.61 dB** | 12.3 / 12.7 |
+| `jpeg_dct` | 288 | 100.0% | **0.0%** | 0.0% | **49.3%** | **0.9869** | **41.62 dB** | 9.1 / 9.3 |
+
+### 4. Policy Routing (`strict` vs `tiered`) & Stage 4 Pooled Monitor (`0.03 bpp` Vector D)
+- **`strict` mode:** `clean_png` 300/300 CDR, `clean_jpg_qf80` 288/288 CDR, `lsb_match` 300/300 CDR, `structural` 160/160 BLOCKED.
+- **`tiered` mode:** `clean_png` **288/300 (96.0%)** `TIER_1_CLEAN` (12 CDR, **0** blocked); `clean_jpg_qf80` 257/288 `TIER_1_CLEAN` (23 CDR, 8 blocked); `lsb_match` **299/300 (99.7%)** intercepted (270 blocked, 29 CDR, 1 miss); `structural` 160/160 BLOCKED.
+- **Stage 4 (calibrated val baseline `n=200`, median `0.0881`):** Benign sender (`n=40`): `alert=False`, `p=1.0`, median `0.0291`. Covert `0.03 bpp` sender (`n=40`): **`alert=True`, `p=0.0`, median `0.9112`**.
+
+---
+
+## Honest Limitations & Scope Boundaries
+1. **Sequential-prefix spatial embedding:** `lsb_rep` and `lsb_match` embed in row-major prefix order (repeated `MAGIC_PAYLOAD`) so decoders measure exact BER cleanly; scattered adaptive embedders (`S-UNIWARD`, `HILL`) at low bpp are significantly harder to detect.
+2. **Spatial SRM vs JPEG DCT:** Spatial pixel-domain SRM (`CompactSRMNet` / `SRM+LogReg`) does not directly inspect JPEG quantized-DCT coefficient parity (`jpeg_dct QF80` AUC `0.5086`–`0.5426`). Defending JPEG DCT stego therefore relies on Stage 3's **unconditional Active-Warden CDR** (`Post-CDR PSR = 0.0%`, `BER = 49.3%`) in `strict` mode.
+3. **CDR residual limits:** Perceptual Active-Warden CDR (`SSIM >= 0.97`, `PSNR >= 36 dB`) disarms metadata, trailing bytes, bit-planes `0–1`, and JSteg quantized-DCT embeddings. Heavy error-correcting codes (ECC), spread-spectrum, palette-index reordering, or payloads hidden in bit-planes `>= 2` exceed the lossless perceptual budget.
+4. **Compute-limited SRNet baseline:** The included `baseline_srnet.pt` on local disk is a 1-epoch legacy reference (`AUC ≈ 0.50`). Train the full 4.78M-param SRNet on a T4/L4 GPU via [notebooks/train_srnet_colab.ipynb](notebooks/train_srnet_colab.ipynb).
 
 ---
 
 ## Quickstart
 
-### 1. Clone & Setup
 ```bash
-git clone https://github.com/WORTHOX/Akshay_Sumit.git
-cd Akshay_Sumit
-
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-pip install -e .
-```
+pip install -e ".[dev]"
 
-### 2. Run Tests
-```bash
-pytest -v tests/
-```
+# 1. Build uncompressed DIV2K tiled dataset (~2,000 lossless 256x256 PNG tiles)
+python scripts/build_dataset.py --raw-dir data/raw_div2k --out data/div2k --tiles-per-image 20 --download
 
-### 3. Launch Live Interactive Gateway
-```bash
+# 2. Train local M3 models (SRM+LogReg + 71k-param CompactSRMNet)
+python scripts/train_stage2.py --data-dir data/div2k --epochs 6 --batch-size 4 --lr 0.0015
+
+# 3. Run honest held-out benchmark -> results/benchmark_report.json & BENCHMARK_REPORT.md
+python scripts/eval_security.py --test-manifest data/div2k/test_manifest.csv --vector-d-manifest data/div2k/vector_d_manifest.csv
+
+# 4. Run linter & regression tests
+ruff check .
+pytest -q
+
+# 5. Launch hardened FastAPI live gateway
 uvicorn app:app --host 0.0.0.0 --port 8000
 ```
-Open [http://localhost:8000](http://localhost:8000) in your browser to test live image uploads, residual heatmaps, and CDR downloads.
+
+For full **4.78M-param SRNet** training on Google Colab GPU (Adamax, AMP, cosine LR, calibration, and `Stage2Detector`-compatible export), open [notebooks/train_srnet_colab.ipynb](notebooks/train_srnet_colab.ipynb).
 
 ---
 
-## Authors & Citation
-- **Akshay Kate** - Symbiosis Institute of Technology (SIT), Pune
-- **Sumit Kumar** - Symbiosis Institute of Technology (SIT), Pune
-- **Advisor**: Dr. [Faculty Advisor], Department of Artificial Intelligence & Machine Learning / Cyber Security
+## Authors
+- **Akshay Aniruddha Kate** — M.Tech. AICS, Symbiosis Institute of Technology (SIT), Pune
+- **Sumit Prasad** — M.Tech. AICS, Symbiosis Institute of Technology (SIT), Pune
+- **Faculty Guide:** Prof. Nivedita Mishra

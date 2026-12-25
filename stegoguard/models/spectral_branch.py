@@ -1,11 +1,11 @@
-"""Spectral branch capturing 2D FFT radial spectrum and high-frequency residuals."""
+"""Spectral branch capturing 2D FFT log-magnitude spectrum and gradient stats."""
 
 import torch
 from torch import Tensor, nn
 
 
 class SpectralBranch(nn.Module):
-    """Spectral frequency branch processing 2D FFT and high-pass residual stats."""
+    """Frequency branch processing centered 2D FFT log-magnitude and spatial gradient stats."""
 
     def __init__(self, in_channels: int = 3, out_dim: int = 128) -> None:
         super().__init__()
@@ -25,23 +25,22 @@ class SpectralBranch(nn.Module):
         )
 
     def _extract_fft_spectrum(self, x: Tensor) -> Tensor:
-        """Computes centered log-magnitude 2D FFT spectrum."""
         fft = torch.fft.fft2(x)
-        fft_shift = torch.fft.fftshift(fft, dim=(-2, -1))
-        return torch.log1p(torch.abs(fft_shift))
+        return torch.log1p(torch.abs(torch.fft.fftshift(fft, dim=(-2, -1))))
 
     def _extract_frequency_stats(self, x: Tensor) -> Tensor:
-        """Computes high-frequency spatial gradient statistics."""
         diff_h = torch.abs(x[:, :, :, 1:] - x[:, :, :, :-1])
         diff_v = torch.abs(x[:, :, 1:, :] - x[:, :, :-1, :])
-        mean_h = diff_h.mean(dim=(-3, -2, -1), keepdim=True).flatten(1)
-        mean_v = diff_v.mean(dim=(-3, -2, -1), keepdim=True).flatten(1)
-        std_h = diff_h.std(dim=(-3, -2, -1), keepdim=True).flatten(1)
-        std_v = diff_v.std(dim=(-3, -2, -1), keepdim=True).flatten(1)
-        return torch.cat([mean_h, mean_v, std_h, std_v], dim=1)
+        return torch.cat(
+            [
+                diff_h.mean(dim=(-3, -2, -1), keepdim=True).flatten(1),
+                diff_v.mean(dim=(-3, -2, -1), keepdim=True).flatten(1),
+                diff_h.std(dim=(-3, -2, -1), keepdim=True).flatten(1),
+                diff_v.std(dim=(-3, -2, -1), keepdim=True).flatten(1),
+            ],
+            dim=1,
+        )
 
     def forward(self, x: Tensor) -> Tensor:
-        spec = self._extract_fft_spectrum(x)
-        feat = self.conv(spec).flatten(1)
-        stats = self._extract_frequency_stats(x)
-        return self.fc(torch.cat([feat, stats], dim=1))
+        feat = self.conv(self._extract_fft_spectrum(x)).flatten(1)
+        return self.fc(torch.cat([feat, self._extract_frequency_stats(x)], dim=1))
