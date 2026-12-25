@@ -61,7 +61,10 @@ document.getElementById('f').addEventListener('submit', async (e)=>{
   const bc=d.tier==='TIER_1_CLEAN'?'green':(d.tier==='TIER_2_SANITIZED_CDR'?'amber':'red');
   h.appendChild(mk('span','badge '+bc, d.tier+' -> '+d.action)); box.appendChild(h);
   box.appendChild(line('Policy / Latency', d.policy_mode+' | '+d.latency_ms.toFixed(2)+' ms'));
-  box.appendChild(line('Stage 2 Telemetry', 'Prob Stego '+(d.prob_stego*100).toFixed(1)+'% | OOD '+d.is_ood));
+  const s2txt=!d.stage2_ran
+    ?(d.stage1_flagged?'Skipped (Blocked at Stage 1)':(!d.stage0_ok?'Skipped (Blocked at Stage 0)':'Skipped (Decode failed)'))
+    :('Prob Stego '+(d.prob_stego*100).toFixed(1)+'% | OOD '+d.is_ood);
+  box.appendChild(line('Stage 2 Telemetry', s2txt));
   box.appendChild(line('Stage 4 Pooled Alert', d.pooled_alert?'ALERT':'Normal'));
   if(d.findings && d.findings.length){box.appendChild(line('Findings', d.findings.join('; ')));}
   if(d.sanitized_b64 && d.sanitized_mime){
@@ -127,6 +130,9 @@ async def inspect(sender_id: str = Form("default"), file: UploadFile = File(...)
             "tier": res.tier,
             "action": res.action,
             "policy_mode": pipeline.config.policy_mode,
+            "stage0_ok": res.stage0_ok,
+            "stage1_flagged": res.stage1_flagged,
+            "stage2_ran": res.stage2_ran,
             "prob_stego": res.prob_stego,
             "is_ood": res.is_ood,
             "ssim": res.ssim,

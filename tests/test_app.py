@@ -17,6 +17,7 @@ def test_index_escapes_html_and_sets_security_headers() -> None:
     assert "textContent" in resp.text
     assert resp.headers.get("X-Content-Type-Options") == "nosniff"
     assert "Content-Security-Policy" in resp.headers
+    assert "Skipped (Blocked at Stage 1)" in resp.text
 
 
 def test_inspect_jpeg_returns_jpeg_mime_and_oversized_rejected() -> None:
@@ -40,6 +41,22 @@ def test_inspect_jpeg_returns_jpeg_mime_and_oversized_rejected() -> None:
         assert too_big.status_code == 413
     finally:
         web_app.MAX_UPLOAD_BYTES = orig_limit
+
+
+def test_stage1_block_reports_stage2_skipped() -> None:
+    client = TestClient(web_app.app)
+    buf = io.BytesIO()
+    Image.new("RGB", (32, 32), (80, 120, 160)).save(buf, format="JPEG", quality=85)
+    resp = client.post(
+        "/api/inspect",
+        files={"file": ("poly.jpg", buf.getvalue() + b"TAIL\xff\xd9", "image/jpeg")},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["tier"] == "TIER_3_BLOCKED"
+    assert body["stage1_flagged"] is True
+    assert body["stage2_ran"] is False
+    assert body["prob_stego"] == 0.0
 
 
 def test_verify_endpoint_rejects_bad_payload_with_400() -> None:

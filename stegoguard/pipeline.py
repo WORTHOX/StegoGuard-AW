@@ -37,6 +37,7 @@ class PipelineDecision:
     latency_ms: float
     edge_map: list[list[float]] | None = None
     edge_map_label: str = "Pixel Edge Map"
+    stage2_ran: bool = True
 
 
 def _make_pixel_edge_map(img: Image.Image) -> list[list[float]]:
@@ -82,7 +83,7 @@ class StegoGuardPipeline:
             "QUARANTINE",
             s0_ok,
             s1_flag,
-            1.0 if s1_flag else 0.0,
+            0.0,
             False,
             None,
             None,
@@ -92,6 +93,7 @@ class StegoGuardPipeline:
             tuple(findings),
             (time.perf_counter() - t0) * 1000.0,
             edge_map=edge_map,
+            stage2_ran=False,
         )
 
     def inspect(self, target: Path | str | bytes, sender_id: str = "default_sender") -> PipelineDecision:

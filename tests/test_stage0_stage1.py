@@ -3,6 +3,7 @@
 import io
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 from stegoguard.config import StegoGuardConfig
@@ -66,6 +67,22 @@ def test_stage1_real_coco_png_iccp_fp_under_2_percent() -> None:
     assert len(pngs) > 0
     flagged = sum(1 for p in pngs if inspect_structural(p).flagged)
     assert flagged / len(pngs) < 0.02, f"Clean PNG FP too high: {flagged}/{len(pngs)}"
+
+
+def test_stage1_progressive_jpeg_and_polyglot() -> None:
+    rng = np.random.default_rng(7)
+    arr = rng.integers(0, 256, size=(128, 128, 3), dtype=np.uint8)
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, format="JPEG", quality=85, progressive=True)
+    prog_bytes = buf.getvalue()
+    assert prog_bytes.count(b"\xff\xda") >= 2
+
+    clean_res = inspect_structural(prog_bytes)
+    assert clean_res.flagged is False, f"Progressive JPEG false positive: {clean_res.findings}"
+
+    poly_res = inspect_structural(prog_bytes + b"EVIL_TRAILING_PAYLOAD_" + b"\xff\xd9")
+    assert poly_res.flagged is True
+    assert any("trailing bytes" in f.lower() for f in poly_res.findings)
 
 
 def test_stage1_smoke_structural_100_percent_detection() -> None:

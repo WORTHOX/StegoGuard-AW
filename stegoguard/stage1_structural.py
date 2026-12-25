@@ -81,7 +81,7 @@ def _scan_payload(name: str, payload: bytes, config: StegoGuardConfig, check_enc
 
 
 def _scan_jpeg_ecs(data: bytes, start: int) -> int:
-    """Scans JPEG entropy-coded data skipping byte-stuffing and RST markers to true EOI."""
+    """Scans JPEG entropy-coded data skipping byte-stuffing/RST to next non-stuffed marker."""
     pos, n = start, len(data)
     while pos < n:
         if data[pos] != 0xFF:
@@ -92,17 +92,15 @@ def _scan_jpeg_ecs(data: bytes, start: int) -> int:
         if pos >= n:
             return -1
         m = data[pos]
-        if m == 0xD9:
-            return pos + 1
         if m == 0x00 or 0xD0 <= m <= 0xD7:
             pos += 1
             continue
-        return -1
+        return pos - 1
     return -1
 
 
 def _scan_jpeg(data: bytes, config: StegoGuardConfig) -> list[str]:
-    """Sequentially walks JPEG markers to find the real EOI and audit APP/COM segments."""
+    """Sequentially walks JPEG markers (incl. multi-scan progressive) to the real EOI."""
     findings: list[str] = []
     idx, n, eoi_end = 2, len(data), -1
     while idx < n:
@@ -112,9 +110,8 @@ def _scan_jpeg(data: bytes, config: StegoGuardConfig) -> list[str]:
             idx += 1
         if idx >= n:
             break
-        m = data[idx]
-        idx += 1
-        if m in (0x01,) or 0xD0 <= m <= 0xD7:
+        m, idx = data[idx], idx + 1
+        if m == 0x01 or 0xD0 <= m <= 0xD7:
             continue
         if m == 0xD9:
             eoi_end = idx
@@ -124,14 +121,14 @@ def _scan_jpeg(data: bytes, config: StegoGuardConfig) -> list[str]:
         seg_len = int.from_bytes(data[idx : idx + 2], "big")
         if seg_len < 2 or idx + seg_len > n:
             return [*findings, "Malformed JPEG segment length"]
-        payload = data[idx + 2 : idx + seg_len]
-        idx += seg_len
+        payload, idx = data[idx + 2 : idx + seg_len], idx + seg_len
         if 0xE1 <= m <= 0xEF or m == 0xFE:
-            name = f"APP{m - 0xE0}" if m != 0xFE else "COM"
-            findings.extend(_scan_payload(name, payload, config))
+            findings.extend(_scan_payload(f"APP{m - 0xE0}" if m != 0xFE else "COM", payload, config))
         if m == 0xDA:
-            eoi_end = _scan_jpeg_ecs(data, idx)
-            break
+            next_idx = _scan_jpeg_ecs(data, idx)
+            if next_idx == -1:
+                break
+            idx = next_idx
     if eoi_end == -1:
         findings.append("Missing or malformed JPEG EOI marker")
     elif eoi_end < n:
