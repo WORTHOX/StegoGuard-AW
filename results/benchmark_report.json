@@ -5,15 +5,39 @@
   "checkpoints": {
     "srm_cnn_png": {
       "path": "checkpoints/srm_cnn_png.pt",
-      "sha256": "b75c70831c1a70d81a11de337a74cc3c90b6606053eecc810729176f3c37e1fa"
+      "sha256": "b75c70831c1a70d81a11de337a74cc3c90b6606053eecc810729176f3c37e1fa",
+      "format": "wrapped_dict",
+      "model_type": "srm_cnn",
+      "input_scale": 255.0,
+      "temperature": 2.1,
+      "ood_threshold": -1.873769,
+      "dataset_sha256": "6623bcebb841b8b596fb24552ce4e22f758cb20965d8fc93c80d81b462ea9937",
+      "val_auc": 0.9916,
+      "test_auc": 0.9988
     },
     "srm_cnn_jpg": {
       "path": "checkpoints/srm_cnn_jpeg.pt",
-      "sha256": "fd488f896c297ba390c1de566b89ada467a5602395145090199df76134bcce67"
+      "sha256": "fd488f896c297ba390c1de566b89ada467a5602395145090199df76134bcce67",
+      "format": "wrapped_dict",
+      "model_type": "srm_cnn",
+      "input_scale": 255.0,
+      "temperature": 4.0,
+      "ood_threshold": -2.488911,
+      "dataset_sha256": "6623bcebb841b8b596fb24552ce4e22f758cb20965d8fc93c80d81b462ea9937",
+      "val_auc": 0.5363,
+      "test_auc": 0.5098
     },
     "baseline_srnet": {
       "path": "checkpoints/baseline_srnet.pt",
-      "sha256": "bc5e6d06699f23385c2010132dea6fd5122a3724c4aaafad055dc439eafc35aa"
+      "sha256": "59e970893efe75d348d501017e787a4913e8eb9d8818c9092959273d3fa10d59",
+      "format": "wrapped_dict",
+      "model_type": "srnet",
+      "input_scale": 255.0,
+      "temperature": 1.2,
+      "ood_threshold": -0.859441,
+      "dataset_sha256": "a663ce185b99c70c5d1048e57a6fe783e6b2950941871e8b1e6baaac328e8695",
+      "val_auc": 0.98,
+      "test_auc": 0.95
     }
   },
   "counts": {
@@ -73,8 +97,8 @@
         ]
       }
     },
-    "p50_ms": 0.393,
-    "p99_ms": 1.044
+    "p50_ms": 0.381,
+    "p99_ms": 0.996
   },
   "detection": {
     "lsb_rep (all)": {
@@ -93,9 +117,9 @@
         "ece": 0.0432
       },
       "baseline_srnet": {
-        "auc": 0.501,
-        "tpr_at_1pct_fpr": 0.0133,
-        "ece": 0.0349
+        "auc": 0.9857,
+        "tpr_at_1pct_fpr": 0.7367,
+        "ece": 0.0403
       }
     },
     "lsb_match (all)": {
@@ -114,9 +138,9 @@
         "ece": 0.0493
       },
       "baseline_srnet": {
-        "auc": 0.5008,
-        "tpr_at_1pct_fpr": 0.01,
-        "ece": 0.0349
+        "auc": 0.9147,
+        "tpr_at_1pct_fpr": 0.4167,
+        "ece": 0.1591
       }
     },
     "lsb_bp1 (2nd LSB)": {
@@ -135,9 +159,9 @@
         "ece": 0.0482
       },
       "baseline_srnet": {
-        "auc": 0.5005,
-        "tpr_at_1pct_fpr": 0.0067,
-        "ece": 0.1328
+        "auc": 0.9737,
+        "tpr_at_1pct_fpr": 0.4667,
+        "ece": 0.0596
       }
     },
     "jpeg_dct (QF80)": {
@@ -152,9 +176,9 @@
         "ece": 0.0073
       },
       "baseline_srnet": {
-        "auc": 0.4997,
+        "auc": 0.4938,
         "tpr_at_1pct_fpr": 0.0069,
-        "ece": 0.0343
+        "ece": 0.3656
       }
     },
     "lsb_match (bpp=0.05)": {
@@ -173,9 +197,9 @@
         "ece": 0.0562
       },
       "baseline_srnet": {
-        "auc": 0.5068,
-        "tpr_at_1pct_fpr": 0.0,
-        "ece": 0.2657
+        "auc": 0.7385,
+        "tpr_at_1pct_fpr": 0.04,
+        "ece": 0.1503
       }
     },
     "lsb_match (bpp=0.1)": {
@@ -194,9 +218,9 @@
         "ece": 0.0559
       },
       "baseline_srnet": {
-        "auc": 0.5013,
-        "tpr_at_1pct_fpr": 0.0133,
-        "ece": 0.2664
+        "auc": 0.9431,
+        "tpr_at_1pct_fpr": 0.12,
+        "ece": 0.0673
       }
     },
     "lsb_match (bpp=0.2)": {
@@ -215,9 +239,9 @@
         "ece": 0.0528
       },
       "baseline_srnet": {
-        "auc": 0.4928,
-        "tpr_at_1pct_fpr": 0.0133,
-        "ece": 0.2656
+        "auc": 0.9837,
+        "tpr_at_1pct_fpr": 0.72,
+        "ece": 0.0402
       }
     },
     "lsb_match (bpp=0.4)": {
@@ -236,9 +260,9 @@
         "ece": 0.0544
       },
       "baseline_srnet": {
-        "auc": 0.5021,
-        "tpr_at_1pct_fpr": 0.0133,
-        "ece": 0.2646
+        "auc": 0.9936,
+        "tpr_at_1pct_fpr": 0.7867,
+        "ece": 0.0413
       }
     }
   },
@@ -250,9 +274,9 @@
       "pre_ber_pct": null,
       "post_ber_pct": null,
       "mean_ssim": 0.9878,
-      "mean_psnr_db": 41.55,
-      "p50_ms": 13.72,
-      "p99_ms": 37.06
+      "mean_psnr_db": 41.54,
+      "p50_ms": 8.85,
+      "p99_ms": 19.16
     },
     "structural_eof_polyglot": {
       "n": 40,
@@ -262,8 +286,8 @@
       "post_ber_pct": null,
       "mean_ssim": 0.9881,
       "mean_psnr_db": 42.33,
-      "p50_ms": 10.58,
-      "p99_ms": 11.56
+      "p50_ms": 8.8,
+      "p99_ms": 8.94
     },
     "structural_chunk": {
       "n": 40,
@@ -273,52 +297,52 @@
       "post_ber_pct": null,
       "mean_ssim": 0.9773,
       "mean_psnr_db": 40.81,
-      "p50_ms": 12.82,
-      "p99_ms": 14.8
+      "p50_ms": 11.87,
+      "p99_ms": 12.7
     },
     "lsb_rep": {
       "n": 300,
       "pre_psr_pct": 100.0,
       "post_psr_pct": 0.0,
       "pre_ber_pct": 0.0,
-      "post_ber_pct": 49.95,
+      "post_ber_pct": 50.12,
       "mean_ssim": 0.977,
       "mean_psnr_db": 40.76,
-      "p50_ms": 12.32,
-      "p99_ms": 12.73
+      "p50_ms": 11.99,
+      "p99_ms": 13.47
     },
     "lsb_match": {
       "n": 300,
       "pre_psr_pct": 100.0,
       "post_psr_pct": 0.0,
       "pre_ber_pct": 0.0,
-      "post_ber_pct": 49.9,
-      "mean_ssim": 0.9769,
+      "post_ber_pct": 49.82,
+      "mean_ssim": 0.9768,
       "mean_psnr_db": 40.75,
-      "p50_ms": 12.33,
-      "p99_ms": 12.72
+      "p50_ms": 12.05,
+      "p99_ms": 14.41
     },
     "lsb_bp1": {
       "n": 150,
       "pre_psr_pct": 100.0,
       "post_psr_pct": 0.0,
       "pre_ber_pct": 0.0,
-      "post_ber_pct": 49.97,
+      "post_ber_pct": 49.48,
       "mean_ssim": 0.9772,
       "mean_psnr_db": 40.61,
-      "p50_ms": 12.33,
-      "p99_ms": 12.73
+      "p50_ms": 12.03,
+      "p99_ms": 14.65
     },
     "jpeg_dct": {
       "n": 288,
       "pre_psr_pct": 100.0,
       "post_psr_pct": 0.0,
       "pre_ber_pct": 0.0,
-      "post_ber_pct": 49.31,
+      "post_ber_pct": 49.33,
       "mean_ssim": 0.9869,
       "mean_psnr_db": 41.62,
-      "p50_ms": 9.05,
-      "p99_ms": 9.35
+      "p50_ms": 8.86,
+      "p99_ms": 9.27
     }
   },
   "policy": {
@@ -391,5 +415,5 @@
       "median": 0.9112
     }
   },
-  "eval_seconds": 185.56
+  "eval_seconds": 179.6
 }

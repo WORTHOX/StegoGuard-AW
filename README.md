@@ -29,7 +29,7 @@ Developed for the M.Tech. AI in Cyber Security (AICS) programme at **Symbiosis I
 
 All tables below come verbatim from `results/benchmark_report.json` (`test_manifest_sha256: 7ff0ca9374fb6c6b...`, **588 clean covers** `[300 PNG, 288 JPEG]` and **1,198 threat images**, strictly split 70/15/15 by **source 2K photo ID** across 100 DIV2K scenes; **100.00%** pre-CDR payload survival verified on `3974/3974` LSB/LSB±1 and `1937/1937` `jpegio` quantized-DCT samples). See [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md) for full Wilson 95% CIs and latency details.
 
-### 1. Stage 1 Deterministic Structural Gate (`p50 = 0.393 ms`, `p99 = 1.044 ms`)
+### 1. Stage 1 Deterministic Structural Gate (`p50 = 0.381 ms`, `p99 = 0.996 ms`)
 | Subset | Count | Flagged Rate | 95% Wilson CI |
 | :--- | :---: | :---: | :---: |
 | Clean PNG (`iCCP`-safe) | 0/300 | **0.00%** | (0.0, 0.0126) |
@@ -42,27 +42,27 @@ All tables below come verbatim from `results/benchmark_report.json` (`test_manif
 *(Also verified **0/400 (0.00%)** false positives on clean real MS COCO PNGs containing zlib-compressed `iCCP` profiles, down from 152/400 = 38.0% prior to hardening.)*
 
 ### 2. Stage 2 Detection (Strictly Matched Format & QF)
-| Threat Subset | RS AUC | SRM+LogReg AUC | CompactSRM-CNN AUC (`TPR@1%FPR` / `ECE`) | Legacy 1-epoch SRNet AUC |
+| Threat Subset | RS AUC | SRM+LogReg AUC | CompactSRM-CNN AUC (`TPR@1%FPR` / `ECE`) | 40-Epoch SRNet AUC (`TPR@1%FPR` / `ECE`) |
 | :--- | :---: | :---: | :---: | :---: |
-| `lsb_rep (all)` | 0.8377 | 0.8714 | **0.9986** (96.7% / 0.0432) | 0.5010 |
-| `lsb_match (all)` | 0.7855 | 0.8715 | **0.9986** (95.7% / 0.0493) | 0.5008 |
-| `lsb_bp1 (2nd LSB)` | 0.5136 | 0.7894 | **0.9998** (99.3% / 0.0482) | 0.5005 |
-| `jpeg_dct (QF80, unseen)` | — | 0.5426 | 0.5086 (0.7% / 0.0073) | 0.4997 |
-| `lsb_match (bpp=0.05)` | 0.6645 | 0.7159 | **0.9948** (84.0% / 0.0562) | 0.5068 |
-| `lsb_match (bpp=0.1)` | 0.7682 | 0.8536 | **0.9999** (100.0% / 0.0559) | 0.5013 |
-| `lsb_match (bpp=0.2)` | 0.8084 | 0.9373 | **0.9997** (98.7% / 0.0528) | 0.4928 |
-| `lsb_match (bpp=0.4)` | 0.9011 | 0.9790 | **1.0000** (100.0% / 0.0544) | 0.5021 |
+| `lsb_rep (all)` | 0.8377 | 0.8714 | **0.9986** (96.7% / 0.0432) | 0.9857 (73.7% / 0.0403) |
+| `lsb_match (all)` | 0.7855 | 0.8715 | **0.9986** (95.7% / 0.0493) | 0.9147 (41.7% / 0.1591) |
+| `lsb_bp1 (2nd LSB)` | 0.5136 | 0.7894 | **0.9998** (99.3% / 0.0482) | 0.9737 (46.7% / 0.0596) |
+| `jpeg_dct (QF80, unseen)` | — | 0.5426 | 0.5086 (0.7% / 0.0073) | 0.4938 (0.7% / 0.3656) |
+| `lsb_match (bpp=0.05)` | 0.6645 | 0.7159 | **0.9948** (84.0% / 0.0562) | 0.7385 (4.0% / 0.1503) |
+| `lsb_match (bpp=0.1)` | 0.7682 | 0.8536 | **0.9999** (100.0% / 0.0559) | 0.9431 (12.0% / 0.0673) |
+| `lsb_match (bpp=0.2)` | 0.8084 | 0.9373 | **0.9997** (98.7% / 0.0528) | 0.9837 (72.0% / 0.0402) |
+| `lsb_match (bpp=0.4)` | 0.9011 | 0.9790 | **1.0000** (100.0% / 0.0544) | 0.9936 (78.7% / 0.0413) |
 
 ### 3. Stage 3 Active-Warden CDR (Measured Pre vs Post PSR, BER & Post-Encode Fidelity)
 | Threat Vector | N | Pre-CDR PSR | Post-CDR PSR | Pre BER | Post BER | Mean SSIM | Mean PSNR | p50 / p99 ms |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `structural_eof` | 40 | 100.0% | **0.0%** | — | — | **0.9878** | **41.55 dB** | 13.7 / 37.1 |
-| `structural_eof_polyglot` | 40 | 100.0% | **0.0%** | — | — | **0.9881** | **42.33 dB** | 10.6 / 11.6 |
-| `structural_chunk` | 40 | 100.0% | **0.0%** | — | — | **0.9773** | **40.81 dB** | 12.8 / 14.8 |
-| `lsb_rep` | 300 | 100.0% | **0.0%** | 0.0% | **50.0%** | **0.9770** | **40.76 dB** | 12.3 / 12.7 |
-| `lsb_match` | 300 | 100.0% | **0.0%** | 0.0% | **49.9%** | **0.9769** | **40.75 dB** | 12.3 / 12.7 |
-| `lsb_bp1` | 150 | 100.0% | **0.0%** | 0.0% | **50.0%** | **0.9772** | **40.61 dB** | 12.3 / 12.7 |
-| `jpeg_dct` | 288 | 100.0% | **0.0%** | 0.0% | **49.3%** | **0.9869** | **41.62 dB** | 9.1 / 9.3 |
+| `structural_eof` | 40 | 100.0% | **0.0%** | — | — | **0.9878** | **41.54 dB** | 8.8 / 19.2 |
+| `structural_eof_polyglot` | 40 | 100.0% | **0.0%** | — | — | **0.9881** | **42.33 dB** | 8.8 / 8.9 |
+| `structural_chunk` | 40 | 100.0% | **0.0%** | — | — | **0.9773** | **40.81 dB** | 11.9 / 12.7 |
+| `lsb_rep` | 300 | 100.0% | **0.0%** | 0.0% | **50.1%** | **0.9770** | **40.76 dB** | 12.0 / 13.5 |
+| `lsb_match` | 300 | 100.0% | **0.0%** | 0.0% | **49.8%** | **0.9768** | **40.75 dB** | 12.1 / 14.4 |
+| `lsb_bp1` | 150 | 100.0% | **0.0%** | 0.0% | **49.5%** | **0.9772** | **40.61 dB** | 12.0 / 14.7 |
+| `jpeg_dct` | 288 | 100.0% | **0.0%** | 0.0% | **49.3%** | **0.9869** | **41.62 dB** | 8.9 / 9.3 |
 
 ### 4. Policy Routing (`strict` vs `tiered`) & Stage 4 Pooled Monitor (`0.03 bpp` Vector D)
 - **`strict` mode:** `clean_png` 300/300 CDR, `clean_jpg_qf80` 288/288 CDR, `lsb_match` 300/300 CDR, `structural` 160/160 BLOCKED.
@@ -75,7 +75,7 @@ All tables below come verbatim from `results/benchmark_report.json` (`test_manif
 1. **Sequential-prefix spatial embedding:** `lsb_rep` and `lsb_match` embed in row-major prefix order (repeated `MAGIC_PAYLOAD`) so decoders measure exact BER cleanly; scattered adaptive embedders (`S-UNIWARD`, `HILL`) at low bpp are significantly harder to detect.
 2. **Spatial SRM vs JPEG DCT:** Spatial pixel-domain SRM (`CompactSRMNet` / `SRM+LogReg`) does not directly inspect JPEG quantized-DCT coefficient parity (`jpeg_dct QF80` AUC `0.5086`–`0.5426`). Defending JPEG DCT stego therefore relies on Stage 3's **unconditional Active-Warden CDR** (`Post-CDR PSR = 0.0%`, `BER = 49.3%`) in `strict` mode.
 3. **CDR residual limits:** Perceptual Active-Warden CDR (`SSIM >= 0.97`, `PSNR >= 36 dB`) disarms metadata, trailing bytes, bit-planes `0–1`, and JSteg quantized-DCT embeddings. Heavy error-correcting codes (ECC), spread-spectrum, palette-index reordering, or payloads hidden in bit-planes `>= 2` exceed the lossless perceptual budget.
-4. **Compute-limited SRNet baseline:** The included `baseline_srnet.pt` on local disk is a 1-epoch legacy reference (`AUC ≈ 0.50`). Train the full 4.78M-param SRNet on a T4/L4 GPU via [notebooks/train_srnet_colab.ipynb](notebooks/train_srnet_colab.ipynb).
+4. **40-epoch Colab GPU SRNet baseline:** `checkpoints/baseline_srnet.pt` (`4,783,452` params, 18 MB, `input_scale=255.0`, `T=1.2`, `ood=-0.8594`) was trained via [notebooks/train_srnet_colab.ipynb](notebooks/train_srnet_colab.ipynb) on DIV2K (`--tiles-per-image 40`, `seed=42`, `dataset_sha256: a663ce185b99c70c...`, Colab-reported `val_auc=0.9800` / `test_auc=0.9500`, `11,248` steps). With **66× fewer trainable parameters** (`71,730` vs `4,783,452`), `CompactSRMNet` outperforms scratch-trained `SRNet` sharply at low embedding rates (`0.05 bpp`: `0.9948` vs `0.7385` AUC; `TPR@1%FPR`: `84.0%` vs `4.0%`) due to its fixed 30-kernel SRM + `TLU(3.0)` inductive bias, while both pixel-domain models remain blind to unseen-QF JSteg DCT parity (`0.5086` vs `0.4938`).
 
 ---
 

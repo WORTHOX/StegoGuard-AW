@@ -99,14 +99,38 @@ def _eval_stage1(rows: list[dict[str, str]]) -> dict:
     }
 
 
+def _ckpt_meta(path: Path, det: Stage2Detector | None) -> dict:
+    if not path.is_file():
+        return {"path": str(path), "sha256": ""}
+    raw = torch.load(path, map_location="cpu", weights_only=True)
+    fmt = "wrapped_dict" if isinstance(raw, dict) and "model" in raw else "raw_state_dict"
+    meta: dict = {"path": str(path), "sha256": _sha256(path), "format": fmt}
+    if det is not None:
+        meta.update(
+            {
+                "model_type": det.model_type,
+                "input_scale": det.input_scale,
+                "temperature": det.temperature,
+                "ood_threshold": round(det.ood_threshold, 6),
+                "dataset_sha256": det.dataset_sha256,
+            }
+        )
+    if fmt == "wrapped_dict":
+        for k in ("val_auc", "test_auc"):
+            if k in raw:
+                meta[k] = round(float(raw[k]), 4)
+    return meta
+
+
 def _score_models(
-    rows: list[dict[str, str]], det_png: Stage2Detector | None, det_jpg: Stage2Detector | None, dev: str
+    rows: list[dict[str, str]],
+    det_png: Stage2Detector | None,
+    det_jpg: Stage2Detector | None,
+    det_srnet: Stage2Detector | None,
 ) -> dict:
     to_t = transforms.ToTensor()
     lin_png = Path("checkpoints/srm_linear_png.npz")
     lin_jpg = Path("checkpoints/srm_linear_jpg.npz")
-    srnet_p = Path("checkpoints/baseline_srnet.pt")
-    det_srnet = Stage2Detector(weights_path=srnet_p, device=dev) if srnet_p.is_file() else None
 
     arr_cache: dict[str, np.ndarray] = {}
     t_cache: dict[str, torch.Tensor] = {}
@@ -319,7 +343,7 @@ def _render_markdown(report: dict) -> str:
     lines += [
         "",
         "## 2. Stage 2 Detection Benchmark (Strictly Matched Format & QF)",
-        "| Threat Subset | RS AUC | SRM+LogReg AUC | CompactSRM-CNN AUC (TPR@1%FPR / ECE) | Baseline SRNet AUC |",
+        "| Threat Subset | RS AUC | SRM+LogReg AUC | CompactSRM-CNN AUC (TPR@1%FPR / ECE) | Baseline SRNet AUC (TPR@1%FPR / ECE) |",
         "| :--- | :---: | :---: | :---: | :---: |",
     ]
     for sub, m in report["detection"].items():
@@ -330,7 +354,11 @@ def _render_markdown(report: dict) -> str:
             if "srm_cnn" in m
             else "—"
         )
-        sr = f"{m['baseline_srnet']['auc']:.4f}" if "baseline_srnet" in m else "—"
+        sr = (
+            f"{m['baseline_srnet']['auc']:.4f} ({m['baseline_srnet']['tpr_at_1pct_fpr'] * 100:.1f}% / {m['baseline_srnet']['ece']:.4f})"
+            if "baseline_srnet" in m
+            else "—"
+        )
         lines.append(f"| `{sub}` | {rs} | {sl} | {sc} | {sr} |")
 
     lines += [
@@ -382,8 +410,10 @@ def evaluate(test_manifest: Path, vec_d_manifest: Path, out_json: Path, out_md: 
     if not png_ckpt.is_file():
         png_ckpt = Path("checkpoints/stegoguard_stage2.pt")
     jpg_ckpt = Path("checkpoints/srm_cnn_jpeg.pt")
+    srnet_ckpt = Path("checkpoints/baseline_srnet.pt")
     det_png = Stage2Detector(weights_path=png_ckpt, device=dev) if png_ckpt.is_file() else None
     det_jpg = Stage2Detector(weights_path=jpg_ckpt, device=dev) if jpg_ckpt.is_file() else None
+    det_srnet = Stage2Detector(weights_path=srnet_ckpt, device=dev) if srnet_ckpt.is_file() else None
 
     cfg = StegoGuardConfig()
     clean_png_n = sum(1 for r in rows if r["label"] == "0" and r["format"] == "PNG")
@@ -396,12 +426,9 @@ def evaluate(test_manifest: Path, vec_d_manifest: Path, out_json: Path, out_md: 
         "test_manifest": str(test_manifest),
         "test_manifest_sha256": _sha256(test_manifest),
         "checkpoints": {
-            "srm_cnn_png": {"path": str(png_ckpt), "sha256": _sha256(png_ckpt)},
-            "srm_cnn_jpg": {"path": str(jpg_ckpt), "sha256": _sha256(jpg_ckpt)},
-            "baseline_srnet": {
-                "path": "checkpoints/baseline_srnet.pt",
-                "sha256": _sha256(Path("checkpoints/baseline_srnet.pt")),
-            },
+            "srm_cnn_png": _ckpt_meta(png_ckpt, det_png),
+            "srm_cnn_jpg": _ckpt_meta(jpg_ckpt, det_jpg),
+            "baseline_srnet": _ckpt_meta(srnet_ckpt, det_srnet),
         },
         "counts": {
             "clean_covers": clean_png_n + clean_jpg_n,
@@ -410,7 +437,7 @@ def evaluate(test_manifest: Path, vec_d_manifest: Path, out_json: Path, out_md: 
             "threats": threat_n,
         },
         "stage1": _eval_stage1(rows),
-        "detection": _score_models(rows, det_png, det_jpg, dev),
+        "detection": _score_models(rows, det_png, det_jpg, det_srnet),
         "cdr": _eval_cdr(rows, cfg),
     }
     policy_stats, s4_stats = _eval_policy_and_stage4(rows, vec_d_manifest, det_png)
