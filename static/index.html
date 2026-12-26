@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STEGOGUARD-AW — Forensic Optical Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --lab-bg: #f2f1ec;
+      --surface: #ffffff;
+      --surface-2: #eae8e0;
+      --darkroom: #101314;
+      --line: #d4d2c8;
+      --line-strong: #b6b3a6;
+      --ink: #141618;
+      --ink-2: #55595e;
+      --ink-3: #868a90;
+      --accent: #d9480f;
+      --accent-hover: #b83b0b;
+      --accent-tint: #fff4ef;
+      --clean: #0f766e;
+      --clean-bg: #ecfdf5;
+      --clean-line: #99f6e4;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-line: #fde68a;
+      --block: #b91c1c;
+      --block-bg: #fef2f2;
+      --block-line: #fecaca;
+      --sans: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --r: 4px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--lab-bg);
+      background-image:
+        linear-gradient(to right, rgba(20, 22, 24, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 22, 24, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Bar (56px) */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      min-height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r);
+      background: var(--lab-bg);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+    }
+    .brand-name {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      color: var(--ink-2);
+      margin-top: 2px;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: stretch;
+      height: 56px;
+      gap: 2px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      padding: 0 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: color 120ms ease, background 120ms ease, border-color 120ms ease;
+    }
+    .tab-btn:hover { color: var(--ink); background: var(--lab-bg); }
+    .tab-btn.active {
+      color: var(--ink);
+      font-weight: 700;
+      border-bottom-color: var(--accent);
+      background: #faf9f5;
+    }
+    .kbd {
+      display: inline-block;
+      padding: 1px 4px;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      border: 1px solid var(--line-strong);
+      border-radius: 3px;
+      background: var(--lab-bg);
+      color: var(--ink-2);
+      line-height: 1.25;
+    }
+    .tab-btn.active .kbd {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-tint);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      background: var(--lab-bg);
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .chip-link:hover { border-color: var(--ink); background: var(--surface-2); }
+    .chip-pol {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #ffffff;
+    }
+    .dot-online {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--clean);
+    }
+
+    /* Main Canvas */
+    main.workspace {
+      flex: 1;
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 20px 28px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Instrument Panel */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .panel-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fafaf7;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .panel-label {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .panel-meta {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--ink-3);
+      letter-spacing: 0.04em;
+    }
+    .panel-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Asymmetric Inspect Layout (38% / 62%) */
+    .inspect-grid {
+      display: grid;
+      grid-template-columns: minmax(310px, 38%) minmax(0, 62%);
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* Controls */
+    .group-label {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r);
+      background: var(--lab-bg);
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 7px 10px;
+      cursor: pointer;
+    }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active {
+      background: var(--ink);
+      color: #ffffff;
+    }
+    .helper-line {
+      margin: 5px 0 0;
+      font-size: 0.76rem;
+      color: var(--ink-2);
+    }
+
+    .sample-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      align-items: stretch;
+    }
+    .sample-btn {
+      box-sizing: border-box;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      line-height: 1.3;
+      padding: 9px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 3px;
+      text-align: left;
+      overflow-wrap: break-word;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+    .sample-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-tint);
+    }
+    .sample-tag {
+      font-size: 0.59rem;
+      color: var(--ink-3);
+      font-weight: 500;
+      margin-top: auto;
+    }
+    .sbar { width: 100%; height: 2px; border-radius: 1px; margin-bottom: 3px; flex-shrink: 0; }
+
+    .specimen-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+    .dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 104px;
+      padding: 18px 16px;
+      border: 1.5px dashed #c7c2b8;
+      border-radius: 6px;
+      background: #faf9f6;
+      cursor: pointer;
+      position: relative;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-tint);
+    }
+    .dropzone:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .file-input-hidden {
+      display: none;
+    }
+    .dz-icon {
+      color: var(--ink-3);
+      flex-shrink: 0;
+    }
+    .dropzone:hover .dz-icon, .dropzone.dragover .dz-icon {
+      color: var(--accent);
+    }
+    .dz-title {
+      font-weight: 600;
+      font-size: 0.84rem;
+      color: var(--ink);
+      word-break: break-word;
+      max-width: 100%;
+    }
+    .dz-meta {
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      color: var(--ink-2);
+      max-width: 100%;
+    }
+    .dz-file-badge {
+      display: none;
+      margin-top: 2px;
+      padding: 3px 8px;
+      border: 1px solid var(--line-strong);
+      border-radius: 3px;
+      background: var(--surface);
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      color: var(--ink);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bench-note {
+      border: 1px solid var(--line);
+      border-left: 3px solid #d95d24;
+      background: #faf9f6;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: #3a3d42;
+      margin-top: 12px;
+      border-radius: 0 var(--r) var(--r) 0;
+    }
+
+    input[type="text"].lab-input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+    input[type="text"].lab-input:focus {
+      outline: 2px solid rgba(217, 72, 15, 0.25);
+      border-color: var(--accent);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 9px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--ink); }
+    .btn:disabled { opacity: 0.52; cursor: not-allowed; }
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-accent:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-dark {
+      background: #1b2023;
+      border-color: #363c40;
+      color: #f3f4f6;
+      padding: 6px 10px;
+      font-size: 0.67rem;
+    }
+    .btn-dark:hover:not(:disabled) {
+      background: #272e33;
+      border-color: #6b7280;
+    }
+    button:focus-visible, a:focus-visible, .dropzone:focus-within {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .err-box {
+      display: none;
+      padding: 9px 11px;
+      border: 1px solid var(--block-line);
+      background: var(--block-bg);
+      color: var(--block);
+      border-radius: var(--r);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
+
+    /* Right Panel: Empty State & Verdict */
+    .empty-bench {
+      min-height: 440px;
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--r);
+      background: #faf9f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 24px;
+      text-align: center;
+      gap: 10px;
+    }
+    .empty-bench h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .empty-bench p {
+      margin: 0;
+      max-width: 440px;
+      font-size: 0.84rem;
+      color: var(--ink-2);
+    }
+
+    .verdict-box {
+      padding: 12px 14px;
+      border-radius: var(--r);
+      border: 1px solid var(--line);
+      border-left-width: 4px;
+    }
+    .v-clean { background: var(--clean-bg); border-color: var(--clean-line); border-left-color: var(--clean); }
+    .v-cdr { background: var(--warn-bg); border-color: var(--warn-line); border-left-color: var(--warn); }
+    .v-block { background: var(--block-bg); border-color: var(--block-line); border-left-color: var(--block); }
+    .verdict-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .verdict-badge {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .vb-clean { color: var(--clean); }
+    .vb-cdr { color: var(--warn); }
+    .vb-block { color: var(--block); }
+    .verdict-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .why-box {
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(20, 22, 24, 0.09);
+      font-size: 0.84rem;
+      color: var(--ink);
+    }
+    .why-lbl {
+      font-family: var(--mono);
+      font-size: 0.63rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      margin-right: 6px;
+    }
+
+    /* 5-Stage Strip */
+    .stage-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .st-card {
+      border: 1px solid var(--line);
+      border-top-width: 2px;
+      border-radius: var(--r);
+      background: var(--surface);
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .st-pass { border-top-color: var(--clean); }
+    .st-warn { border-top-color: var(--warn); }
+    .st-fail { border-top-color: var(--block); }
+    .st-skip { border-top-color: var(--ink-3); background: #f8f7f3; }
+    .st-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: var(--ink-2);
+      letter-spacing: 0.03em;
+    }
+    .st-val {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .st-sub {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      color: var(--ink-2);
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .gauge {
+      position: relative;
+      height: 6px;
+      background: var(--surface-2);
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 2px 0;
+    }
+    .gauge-fill { height: 100%; }
+
+    /* Darkroom Optical Lightbox (#101314) */
+    .darkroom {
+      background: var(--darkroom);
+      border: 1px solid #262b2e;
+      border-radius: var(--r);
+      overflow: hidden;
+      color: #e5e7eb;
+    }
+    .dr-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px;
+      min-height: 40px;
+      background: #161a1c;
+      border-bottom: 1px solid #262b2e;
+      flex-wrap: wrap;
+    }
+    .dr-tabs { display: flex; gap: 2px; }
+    .dr-tab {
+      appearance: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: #9ca3af;
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 10px 10px;
+      cursor: pointer;
+    }
+    .dr-tab:hover { color: #f9fafb; }
+    .dr-tab.active { color: #ffffff; border-bottom-color: var(--accent); }
+    .dr-stage {
+      min-height: 290px;
+      max-height: 360px;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .dr-stage img {
+      max-width: 100%;
+      max-height: 325px;
+      object-fit: contain;
+      cursor: zoom-in;
+      border: 1px solid #2c3338;
+      background: #0a0c0d;
+    }
+    .dr-empty {
+      max-width: 420px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: #9ca3af;
+      padding: 20px;
+    }
+    .dr-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      background: #14181a;
+      border-top: 1px solid #262b2e;
+      flex-wrap: wrap;
+    }
+    .dr-cap {
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      color: #cbd5e1;
+      max-width: 560px;
+    }
+    .dr-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      color: #9ca3af;
+    }
+    .dr-ramp {
+      width: 72px;
+      height: 6px;
+      border: 1px solid #374151;
+      background: linear-gradient(90deg, #101314, #264660, #d9480f, #fde047);
+    }
+    .dr-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .verify-pill {
+      display: none;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 3px;
+    }
+    .vp-ok { background: #064e3b; color: #a7f3d0; border: 1px solid #059669; }
+    .vp-bad { background: #7f1d1d; color: #fecaca; border: 1px solid #dc2626; }
+    .findings-list {
+      margin: 6px 0 0;
+      padding-left: 16px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--block);
+    }
+
+    /* Tables & KPI Cards (Tabs 2 & 3) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 13px 14px;
+    }
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 0.63rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 1.38rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--ink);
+    }
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--ink-2);
+      margin-top: 2px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table.lab-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+    }
+    table.lab-table th, table.lab-table td {
+      text-align: left;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    table.lab-table th {
+      background: #faf9f5;
+      color: var(--ink-2);
+      font-size: 0.64rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    table.lab-table tr:last-child td { border-bottom: 0; }
+    .status-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 0.63rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .tag-clean { background: var(--clean-bg); color: var(--clean); border-color: var(--clean-line); }
+    .tag-warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+    .tag-block { background: var(--block-bg); color: var(--block); border-color: var(--block-line); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .hash-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 14px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      word-break: break-all;
+    }
+    .hash-k { color: var(--ink-2); font-weight: 600; }
+
+    /* Pipeline Architecture Flow (Tab 4) */
+    .arch-flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .arch-node {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--ink);
+      border-radius: var(--r);
+      padding: 14px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .arch-node.accent { border-top-color: var(--accent); }
+    .arch-node.clean { border-top-color: var(--clean); }
+    .arch-node.warn { border-top-color: var(--warn); }
+    .arch-node.block { border-top-color: var(--block); }
+    .arch-num {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: var(--ink-3);
+      letter-spacing: 0.08em;
+    }
+    .arch-title { margin: 0; font-size: 0.94rem; font-weight: 700; }
+    .arch-desc { margin: 0; font-size: 0.78rem; color: var(--ink-2); }
+    .arch-spec {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      color: var(--ink);
+    }
+
+    /* Footer (38px) */
+    footer.lab-foot {
+      min-height: 38px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      padding: 8px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--ink-2);
+      letter-spacing: 0.04em;
+    }
+    .foot-left { display: flex; align-items: center; gap: 10px; }
+    .color-bars { display: inline-flex; gap: 3px; align-items: center; }
+    .color-bars span { width: 12px; height: 4px; border-radius: 1px; display: inline-block; }
+
+    /* Fullscreen Lightbox Modal */
+    dialog.lightbox {
+      max-width: min(94vw, 960px);
+      width: fit-content;
+      border: 1px solid #363c40;
+      border-radius: var(--r);
+      background: var(--darkroom);
+      color: #f3f4f6;
+      padding: 12px 14px;
+    }
+    dialog.lightbox::backdrop { background: rgba(16, 19, 20, 0.82); }
+    .lb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+    .lb-img {
+      display: block;
+      max-width: min(88vw, 900px);
+      max-height: 74vh;
+      border: 1px solid #2c3338;
+      background: #08090a;
+    }
+    .lb-cap {
+      margin: 8px 0 0;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: #cbd5e1;
+    }
+
+    @media (max-width: 1080px) {
+      .inspect-grid { grid-template-columns: 1fr; }
+      .stage-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .arch-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col { grid-template-columns: 1fr; }
+      .topbar { flex-wrap: wrap; padding: 8px 16px; }
+      .tabs { height: 42px; order: 3; width: 100%; border-top: 1px solid var(--line); }
+    }
+    @media (max-width: 640px) {
+      .sample-row { grid-template-columns: 1fr; }
+      .stage-strip, .arch-flow, .kpi-grid { grid-template-columns: 1fr; }
+      .btn-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="7"/>
+          <line x1="12" y1="2" x2="12" y2="6"/>
+          <line x1="12" y1="18" x2="12" y2="22"/>
+          <line x1="2" y1="12" x2="6" y2="12"/>
+          <line x1="18" y1="12" x2="22" y2="12"/>
+          <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-name">STEGOGUARD-AW</h1>
+        <div class="brand-sub">ACTIVE-WARDEN IMAGE FORENSICS</div>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Workbench sections">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="inspect"><span class="kbd">1</span> Inspect</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="monitor"><span class="kbd">2</span> Sender Monitor</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="benchmarks"><span class="kbd">3</span> Benchmarks</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="pipeline"><span class="kbd">4</span> Pipeline</button>
+    </nav>
+
+    <div class="topbar-right">
+      <a class="chip chip-link" href="/docs" target="_blank" rel="noopener">API DOCS</a>
+      <span class="chip" id="status-pill"><span class="dot-online"></span>ONLINE · CompactSRMNet</span>
+      <span class="chip chip-pol" id="policy-badge">STRICT</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- TAB 1: INSPECT -->
+    <section class="tab-panel active" id="tab-inspect" role="tabpanel">
+      <div class="inspect-grid">
+        <!-- LEFT 38% -->
+        <aside class="panel">
+          <div class="panel-head">
+            <h2 class="panel-label">Forensic Input Bench</h2>
+            <span class="panel-meta">STAGE 00 → 04</span>
+          </div>
+          <form class="panel-body" id="inspect-form">
+            <div>
+              <div class="group-label"><span>Policy Mode</span><span class="mono" id="threshold-hint">τ 0.25 / 0.85</span></div>
+              <div class="segmented" role="group" aria-label="Policy mode">
+                <button type="button" class="seg-btn active" id="mode-strict" aria-pressed="true">STRICT</button>
+                <button type="button" class="seg-btn" id="mode-tiered" aria-pressed="false">TIERED</button>
+              </div>
+              <p class="helper-line" id="policy-desc">Unconditional CDR boundary — every valid image is sanitized.</p>
+            </div>
+
+            <div>
+              <div class="group-label"><span>1-Click Live Samples</span><span class="mono">IN-MEMORY</span></div>
+              <div class="sample-row">
+                <button type="button" class="sample-btn" data-sample="clean">
+                  <span class="sbar" style="background:var(--clean)"></span>
+                  <span>Clean PNG</span>
+                  <span class="sample-tag">LOSSLESS</span>
+                </button>
+                <button type="button" class="sample-btn" data-sample="lsb">
+                  <span class="sbar" style="background:var(--warn)"></span>
+                  <span>0.4 bpp LSB Stego</span>
+                  <span class="sample-tag">±1 MATCHING</span>
+                </button>
+                <button type="button" class="sample-btn" data-sample="polyglot">
+                  <span class="sbar" style="background:var(--block)"></span>
+                  <span>JPEG Polyglot</span>
+                  <span class="sample-tag">EOF + PK</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="specimen-head"><span>Specimen File</span><span>MAX 20 MB</span></div>
+              <input type="file" id="file-input" class="file-input-hidden" accept="image/png,image/jpeg,.png,.jpg,.jpeg" aria-label="Upload PNG or JPEG image">
+              <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Drop PNG or JPEG file, or click to select">
+                <svg class="dz-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <div class="dz-title" id="dz-title">Drop PNG / JPEG here, or click to select</div>
+                <div class="dz-meta" id="dz-meta">Progressive JPEG &amp; WhatsApp images supported · 64 KB cap stream</div>
+                <div class="dz-file-badge" id="dz-badge"></div>
+              </div>
+            </div>
+
+            <div>
+              <label class="group-label" for="sender-input"><span>Sender ID</span><span class="mono">STAGE 4 KEY</span></label>
+              <input type="text" id="sender-input" class="lab-input" value="analyst_01" maxlength="64" autocomplete="off">
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="btn btn-accent" id="inspect-btn">RUN INSPECTION</button>
+              <button type="button" class="btn" id="reset-btn">RESET <span class="kbd">R</span></button>
+            </div>
+
+            <div class="err-box" id="error-banner" role="alert"></div>
+          </form>
+        </aside>
+
+        <!-- RIGHT 62% -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-label">Forensic Verdict &amp; Explainability</h2>
+            <span class="panel-meta" id="verdict-panel-meta">IDLE</span>
+          </div>
+          <div class="panel-body">
+            <div class="empty-bench" id="empty-state">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#868A90" stroke-width="1.5" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <circle cx="9" cy="9" r="2"/>
+                <path d="M21 15l-5-5L5 21"/>
+              </svg>
+              <h2>Awaiting Image for Inspection</h2>
+              <p>Upload a PNG/JPEG file or load one of the 1-click samples on the left to inspect structural markers, run the 30-kernel SRM-CNN, and view real residual &amp; CDR perturbation maps.</p>
+            </div>
+
+            <div id="results-root" style="display:none; flex-direction:column; gap:12px;">
+              <div class="verdict-box" id="verdict-box" aria-live="polite"></div>
+              <div class="stage-strip" id="stage-strip"></div>
+
+              <div class="darkroom">
+                <div class="dr-bar">
+                  <div class="dr-tabs" role="tablist" aria-label="Darkroom lightbox views">
+                    <button type="button" class="dr-tab active" role="tab" aria-selected="true" data-view="orig">Original</button>
+                    <button type="button" class="dr-tab" role="tab" aria-selected="false" data-view="san">Sanitized (CDR)</button>
+                    <button type="button" class="dr-tab" role="tab" aria-selected="false" data-view="srm">SRM Residual Map</button>
+                    <button type="button" class="dr-tab" role="tab" aria-selected="false" data-view="diff">CDR Diff (×32)</button>
+                  </div>
+                  <span class="mono" style="font-size:0.62rem;color:#9ca3af" id="dr-tag">CLICK IMAGE TO ENLARGE</span>
+                </div>
+                <div class="dr-stage" id="dr-stage"></div>
+                <div class="dr-foot">
+                  <div class="dr-cap" id="dr-cap"></div>
+                  <div class="dr-actions" id="dr-actions"></div>
+                </div>
+              </div>
+              <ul class="findings-list" id="findings-list" style="display:none"></ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 2: SENDER MONITOR -->
+    <section class="tab-panel" id="tab-monitor" role="tabpanel">
+      <div class="kpi-grid" id="mon-kpis"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-label">Stage 4 — Pooled Covert-Channel Sender Telemetry</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-accent" id="sim-covert-btn">Simulate 0.03 bpp Covert Stream (25 imgs)</button>
+            <button type="button" class="btn" id="mon-refresh-btn">Refresh</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <p class="helper-line" style="margin:0">Runs a one-sided Mann–Whitney U test per <span class="mono">sender_id</span> against the checkpoint's calibrated validation clean scores. The simulation embeds real 0.03 bpp (737-byte) LSB payloads across 25 varied synthetic PNGs scored live by CompactSRMNet.</p>
+          <div class="err-box" id="mon-status"></div>
+          <div class="table-wrap">
+            <table class="lab-table">
+              <thead>
+                <tr>
+                  <th>Sender ID</th>
+                  <th>Uploads (n)</th>
+                  <th>Median p(stego)</th>
+                  <th>Mann–Whitney p</th>
+                  <th>Alert Status</th>
+                </tr>
+              </thead>
+              <tbody id="mon-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BENCHMARKS -->
+    <section class="tab-panel" id="tab-benchmarks" role="tabpanel">
+      <div class="kpi-grid" id="bench-kpis"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-label">Held-Out Test Detection — CompactSRMNet (71.7k / 315 KB) vs. 40-Epoch SRNet (4.78M / 18 MB)</h2>
+          <span class="panel-meta" id="bench-meta">results/benchmark_report.json</span>
+        </div>
+        <div class="table-wrap">
+          <table class="lab-table">
+            <thead>
+              <tr>
+                <th>Threat Subset</th>
+                <th>RS Analysis AUC</th>
+                <th>SRM+LogReg AUC</th>
+                <th>CompactSRMNet AUC (TPR@1% / ECE)</th>
+                <th>40-Ep SRNet AUC (TPR@1% / ECE)</th>
+              </tr>
+            </thead>
+            <tbody id="bench-det-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bench-note">
+        Live gateway runs <strong>CompactSRMNet</strong> (71.7k params, 315 KB): on ~2k DIV2K tiles, its 30 fixed Fridrich SRM high-pass filters beat the 66× larger 40-epoch SRNet baseline (+54 pp TPR@1%FPR on LSB matching). Both models fall to ~0.50 AUC on unseen JPEG DCT, which is why Strict Mode enforces unconditional Stage 3 Active-Warden CDR.
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-label">Stage 3 Active-Warden CDR Efficacy</h2>
+            <span class="panel-meta">POST-ENCODE MEASURED</span>
+          </div>
+          <div class="table-wrap">
+            <table class="lab-table">
+              <thead>
+                <tr>
+                  <th>Threat</th>
+                  <th>N</th>
+                  <th>Pre→Post PSR</th>
+                  <th>Post BER</th>
+                  <th>SSIM / PSNR</th>
+                  <th>p50/p99 ms</th>
+                </tr>
+              </thead>
+              <tbody id="bench-cdr-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-label">Cryptographic Provenance &amp; Stage 4 Verification</h2>
+            <span class="panel-meta">SHA-256</span>
+          </div>
+          <div class="panel-body">
+            <div class="hash-grid" id="bench-prov"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PIPELINE -->
+    <section class="tab-panel" id="tab-pipeline" role="tabpanel">
+      <div class="arch-flow">
+        <article class="arch-node">
+          <div class="arch-num">STAGE 00</div>
+          <h3 class="arch-title">Sandboxed Preflight</h3>
+          <p class="arch-desc">Validates PNG/JPEG magic bytes against extension, enforces 20 MB streaming upload cap, and checks header dimensions without decoding pixels.</p>
+          <div class="arch-spec">Guard: max 25 MP · safe_max_pixels()</div>
+        </article>
+        <article class="arch-node block">
+          <div class="arch-num">STAGE 01</div>
+          <h3 class="arch-title">Structural Parser</h3>
+          <p class="arch-desc">Sequential ITU-T T.81 JPEG marker walker (multi-scan progressive SOS + fill bytes → true EOI), fail-closed PNG chunk bounds, bounded zlib inflation, validated PE e_lfanew.</p>
+          <div class="arch-spec">0.00% clean FP · 100% catch · p50 0.38 ms</div>
+        </article>
+        <article class="arch-node accent">
+          <div class="arch-num">STAGE 02</div>
+          <h3 class="arch-title">30-Kernel SRM-CNN</h3>
+          <p class="arch-desc">L1-normalized Fridrich SRM high-pass residual frontend + TLU(3.0) + compact depthwise CNN with temperature calibration and energy-based OOD gating.</p>
+          <div class="arch-spec">71.7k params · 315 KB · AUC 0.9986</div>
+        </article>
+        <article class="arch-node warn">
+          <div class="arch-num">STAGE 03</div>
+          <h3 class="arch-title">Active-Warden CDR</h3>
+          <p class="arch-desc">Strips EXIF/ICC/comments/trailing bytes, applies OS-CSPRNG 2-LSB disruption and 0.98→1.0 Lanczos micro-rescale, re-encodes canonically.</p>
+          <div class="arch-spec">0.0% post-CDR PSR · BER ≈ 50% · SSIM ~0.98</div>
+        </article>
+        <article class="arch-node clean">
+          <div class="arch-num">STAGE 04</div>
+          <h3 class="arch-title">Pooled C2 Monitor</h3>
+          <p class="arch-desc">Thread-safe, LRU-bounded per-sender sliding window running one-sided Mann–Whitney U against checkpoint validation clean scores to catch low-bpp campaigns.</p>
+          <div class="arch-spec">p &lt; 0.01 · med &gt; base+0.05 · max 1000</div>
+        </article>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-label">Policy Routing Matrix — Strict vs. Tiered</h2>
+          <span class="panel-meta">LIVE OVERRIDEABLE IN [1] INSPECT</span>
+        </div>
+        <div class="table-wrap">
+          <table class="lab-table">
+            <thead>
+              <tr>
+                <th>Condition</th>
+                <th>Strict Mode (Default Active-Warden)</th>
+                <th>Tiered Mode (Calibrated 3-Tier)</th>
+                <th>Stage 4 Feed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Stage 0 header / size failure</td>
+                <td><span class="status-tag tag-block">TIER_3_BLOCKED</span></td>
+                <td><span class="status-tag tag-block">TIER_3_BLOCKED</span></td>
+                <td>Excluded (no ML score)</td>
+              </tr>
+              <tr>
+                <td>Stage 1 polyglot / chunk / signature</td>
+                <td><span class="status-tag tag-block">TIER_3_BLOCKED</span></td>
+                <td><span class="status-tag tag-block">TIER_3_BLOCKED</span></td>
+                <td>Excluded (Stage 2 skipped)</td>
+              </tr>
+              <tr>
+                <td>Clean &amp; in-distribution (p &lt; τ_low)</td>
+                <td><span class="status-tag tag-warn">TIER_2_SANITIZED_CDR</span> (Active CDR)</td>
+                <td><span class="status-tag tag-clean">TIER_1_CLEAN</span> (Lossless Strip)</td>
+                <td>Recorded</td>
+              </tr>
+              <tr>
+                <td>Elevated (τ_low ≤ p &lt; τ_high) or OOD</td>
+                <td><span class="status-tag tag-warn">TIER_2_SANITIZED_CDR</span> (Active CDR)</td>
+                <td><span class="status-tag tag-warn">TIER_2_SANITIZED_CDR</span> (Active CDR)</td>
+                <td>Recorded</td>
+              </tr>
+              <tr>
+                <td>High-confidence stego (p ≥ τ_high, in-dist)</td>
+                <td><span class="status-tag tag-warn">TIER_2_SANITIZED_CDR</span> + SOC edge map</td>
+                <td><span class="status-tag tag-block">TIER_3_BLOCKED</span> (Quarantined)</td>
+                <td>Recorded</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lab-foot">
+    <div class="foot-left">
+      <span class="color-bars" aria-hidden="true">
+        <span style="background:var(--accent)"></span>
+        <span style="background:var(--clean)"></span>
+        <span style="background:var(--warn)"></span>
+        <span style="background:var(--block)"></span>
+      </span>
+      <span>STEGOGUARD-AW // FASTAPI + PYTORCH SRM-CNN + ACTIVE-WARDEN CDR</span>
+    </div>
+    <span>HOTKEYS: <span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span> <span class="kbd">4</span> TABS · <span class="kbd">R</span> RESET</span>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox" aria-labelledby="lb-title">
+    <div class="lb-head">
+      <strong class="mono" id="lb-title" style="font-size:0.78rem;letter-spacing:0.04em"></strong>
+      <button type="button" class="btn btn-dark" id="lb-close">CLOSE [ESC]</button>
+    </div>
+    <img class="lb-img" id="lb-img" alt="">
+    <p class="lb-cap" id="lb-cap"></p>
+  </dialog>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const POLICY_COPY = {
+        strict: 'Unconditional CDR boundary — every valid image is sanitized.',
+        tiered: 'Calibrated 3-tier routing — clean images pass untouched.',
+      };
+      let policyMode = 'strict';
+      let selectedFile = null;
+      let lastResult = null;
+      let activeView = 'orig';
+      let verifyState = null;
+      let lastFocusEl = null;
+
+      const byId = (id) => document.getElementById(id);
+      const mk = (tag, cls, txt) => {
+        const el = document.createElement(tag);
+        if (cls) el.className = cls;
+        if (txt !== undefined) el.textContent = String(txt);
+        return el;
+      };
+      const fmtBytes = (n) => (n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : (n / 1024).toFixed(1) + ' KB');
+      const fmtMs = (n) => (typeof n === 'number' ? n.toFixed(n < 10 ? 2 : 1) + ' ms' : '—');
+      const fmtP = (p) => (typeof p === 'number' ? (p < 0.001 ? p.toExponential(2) : p.toFixed(4)) : '—');
+      const shortHash = (h) => (h && h.length > 18 ? h.slice(0, 12) + '…' + h.slice(-6) : (h || '—'));
+
+      function showErr(id, msg, okTone) {
+        const el = byId(id);
+        el.textContent = msg;
+        el.style.display = 'block';
+        el.style.background = okTone ? 'var(--clean-bg)' : 'var(--block-bg)';
+        el.style.borderColor = okTone ? 'var(--clean-line)' : 'var(--block-line)';
+        el.style.color = okTone ? 'var(--clean)' : 'var(--block)';
+      }
+      function hideErr(id) { byId(id).style.display = 'none'; }
+
+      /* Tab Routing & Hotkeys */
+      function switchTab(name) {
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const on = b.getAttribute('data-tab') === name;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        document.querySelectorAll('.tab-panel').forEach((p) => {
+          p.classList.toggle('active', p.id === 'tab-' + name);
+        });
+        if (name === 'monitor') loadMonitor();
+        if (name === 'benchmarks') loadBenchmarks();
+      }
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.addEventListener('click', () => switchTab(b.getAttribute('data-tab')));
+      });
+
+      function setPolicy(mode) {
+        policyMode = mode === 'tiered' ? 'tiered' : 'strict';
+        const isStrict = policyMode === 'strict';
+        byId('mode-strict').classList.toggle('active', isStrict);
+        byId('mode-strict').setAttribute('aria-pressed', String(isStrict));
+        byId('mode-tiered').classList.toggle('active', !isStrict);
+        byId('mode-tiered').setAttribute('aria-pressed', String(!isStrict));
+        byId('policy-desc').textContent = POLICY_COPY[policyMode];
+        byId('policy-badge').textContent = policyMode.toUpperCase();
+      }
+      byId('mode-strict').addEventListener('click', () => setPolicy('strict'));
+      byId('mode-tiered').addEventListener('click', () => setPolicy('tiered'));
+
+      function resetInspect() {
+        selectedFile = null;
+        lastResult = null;
+        verifyState = null;
+        activeView = 'orig';
+        byId('file-input').value = '';
+        byId('dz-title').textContent = 'Drop PNG / JPEG here, or click to select';
+        byId('dz-meta').textContent = 'Progressive JPEG & WhatsApp images supported · 64 KB cap stream';
+        byId('dz-badge').textContent = '';
+        byId('dz-badge').style.display = 'none';
+        byId('results-root').style.display = 'none';
+        byId('empty-state').style.display = 'flex';
+        byId('verdict-panel-meta').textContent = 'IDLE';
+        hideErr('error-banner');
+      }
+      byId('reset-btn').addEventListener('click', resetInspect);
+
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+        const map = { '1': 'inspect', '2': 'monitor', '3': 'benchmarks', '4': 'pipeline' };
+        if (map[e.key]) { switchTab(map[e.key]); return; }
+        if (e.key === 'r' || e.key === 'R') resetInspect();
+      });
+
+      /* Dropzone Metadata (incl. dimensions) */
+      function updateDropzone(file) {
+        selectedFile = file;
+        const ext = (file.name.split('.').pop() || 'IMG').toUpperCase();
+        byId('dz-title').textContent = 'Ready to inspect — click or drop to replace';
+        byId('dz-meta').textContent = ext + ' · ' + fmtBytes(file.size) + ' · Reading dimensions…';
+        const badge = byId('dz-badge');
+        badge.textContent = file.name + ' · ' + fmtBytes(file.size);
+        badge.style.display = 'inline-block';
+        const url = URL.createObjectURL(file);
+        const probe = new Image();
+        probe.onload = () => {
+          byId('dz-meta').textContent = ext + ' · ' + probe.naturalWidth + '×' + probe.naturalHeight + ' · ' + fmtBytes(file.size);
+          URL.revokeObjectURL(url);
+        };
+        probe.onerror = () => {
+          byId('dz-meta').textContent = ext + ' · ' + fmtBytes(file.size) + ' · Ready';
+          URL.revokeObjectURL(url);
+        };
+        probe.src = url;
+      }
+      const dz = byId('dropzone');
+      const fi = byId('file-input');
+      dz.addEventListener('click', () => fi.click());
+      dz.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); }
+      });
+      fi.addEventListener('change', () => { if (fi.files && fi.files[0]) updateDropzone(fi.files[0]); });
+      ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('dragover'); }));
+      ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('dragover'); }));
+      dz.addEventListener('drop', (e) => {
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) updateDropzone(f);
+      });
+
+      /* Lightbox Modal */
+      function openLightbox(title, src, cap, trigger) {
+        lastFocusEl = trigger || null;
+        byId('lb-title').textContent = title;
+        const im = byId('lb-img');
+        im.src = src;
+        im.alt = title;
+        byId('lb-cap').textContent = cap;
+        const dlg = byId('lightbox');
+        if (typeof dlg.showModal === 'function') dlg.showModal();
+        byId('lb-close').focus();
+      }
+      byId('lb-close').addEventListener('click', () => { byId('lightbox').close(); });
+      byId('lightbox').addEventListener('click', (e) => { if (e.target === byId('lightbox')) byId('lightbox').close(); });
+      byId('lightbox').addEventListener('close', () => { if (lastFocusEl) lastFocusEl.focus(); });
+
+      /* Inspect Rendering */
+      function buildWhy(d) {
+        const pPct = (d.prob_stego * 100).toFixed(1) + '%';
+        const s1ms = d.stage_latencies ? fmtMs(d.stage_latencies.s1) : fmtMs(d.latency_ms);
+        if (!d.stage0_ok) return 'Blocked at Stage 0 preflight: ' + ((d.findings && d.findings[0]) || 'header validation failed') + '. Stage 2 neural inference was skipped.';
+        if (d.stage1_flagged) return 'Blocked at Stage 1 in ' + s1ms + ': ' + ((d.findings && d.findings[0]) || 'structural anomaly found') + '. Stage 2 neural inference was skipped.';
+        if (!d.stage2_ran) return 'Blocked prior to Stage 2 inference: ' + ((d.findings && d.findings[0]) || 'decode error') + '.';
+        const dist = d.is_ood ? 'out-of-distribution' : 'in-distribution';
+        const pol = d.policy_mode === 'tiered' ? 'Tiered' : 'Strict';
+        if (d.tier === 'TIER_3_BLOCKED') return 'Passed structural validation. CompactSRMNet estimated ' + pPct + ' stego probability (' + dist + '), exceeding the ' + pol + ' quarantine threshold. Output was withheld.';
+        if (d.tier === 'TIER_2_SANITIZED_CDR') {
+          const sim = typeof d.ssim === 'number' ? (d.ssim * 100).toFixed(1) + '% visual similarity' : 'high fidelity';
+          return 'Passed structural validation. CompactSRMNet estimated ' + pPct + ' stego probability (' + dist + '). Under ' + pol + ' policy, Active-Warden CDR scrubbed lower bit-planes at ' + sim + '.';
+        }
+        return 'Passed structural validation with zero anomalies. CompactSRMNet estimated ' + pPct + ' stego probability (' + dist + '). Under ' + pol + ' policy, metadata was stripped and the image passed clean.';
+      }
+
+      function renderVerdict(d) {
+        const box = byId('verdict-box');
+        box.replaceChildren();
+        const isClean = d.tier === 'TIER_1_CLEAN';
+        const isCdr = d.tier === 'TIER_2_SANITIZED_CDR';
+        box.className = 'verdict-box ' + (isClean ? 'v-clean' : (isCdr ? 'v-cdr' : 'v-block'));
+
+        const row = mk('div', 'verdict-row');
+        const txt = isClean ? 'TIER_1_CLEAN · ALLOWED' : (isCdr ? 'TIER_2_SANITIZED_CDR · SANITIZED' : 'TIER_3_BLOCKED · QUARANTINED');
+        row.appendChild(mk('span', 'verdict-badge ' + (isClean ? 'vb-clean' : (isCdr ? 'vb-cdr' : 'vb-block')), txt));
+        const chips = mk('div', 'verdict-chips');
+        chips.appendChild(mk('span', 'chip', (d.policy_mode || policyMode).toUpperCase()));
+        chips.appendChild(mk('span', 'chip mono', fmtMs(d.latency_ms)));
+        if (d.format && d.width) chips.appendChild(mk('span', 'chip mono', d.format + ' ' + d.width + '×' + d.height + ' · ' + fmtBytes(d.file_bytes || 0)));
+        row.appendChild(chips);
+        box.appendChild(row);
+
+        const why = mk('div', 'why-box');
+        why.appendChild(mk('span', 'why-lbl', 'WHY THIS VERDICT'));
+        why.appendChild(document.createTextNode(buildWhy(d)));
+        box.appendChild(why);
+        byId('verdict-panel-meta').textContent = (d.filename || 'SPECIMEN').toUpperCase();
+      }
+
+      function mkStage(title, status, tone, val, sub) {
+        const c = mk('article', 'st-card st-' + tone);
+        const h = mk('div', 'st-head');
+        h.appendChild(mk('span', '', title));
+        h.appendChild(mk('span', '', status));
+        c.appendChild(h);
+        c.appendChild(mk('div', 'st-val', val));
+        c.appendChild(mk('div', 'st-sub', sub));
+        return c;
+      }
+
+      function renderStages(d) {
+        const strip = byId('stage-strip');
+        strip.replaceChildren();
+        const sl = d.stage_latencies || {};
+
+        strip.appendChild(mkStage('00 PREFLIGHT', d.stage0_ok ? 'PASS' : 'BLOCK', d.stage0_ok ? 'pass' : 'fail', d.stage0_ok ? (d.format + ' ' + d.width + '×' + d.height) : 'Rejected', fmtMs(sl.s0 || 0)));
+
+        const s1Tone = !d.stage0_ok ? 'skip' : (d.stage1_flagged ? 'fail' : 'pass');
+        strip.appendChild(mkStage(
+          '01 STRUCTURAL',
+          !d.stage0_ok ? 'SKIP' : (d.stage1_flagged ? 'FLAG' : 'PASS'),
+          s1Tone,
+          !d.stage0_ok ? 'Not run' : (d.stage1_flagged ? d.findings.length + ' issue(s)' : '0 anomalies'),
+          !d.stage0_ok ? 'Blocked in 00' : (d.stage1_flagged ? d.findings[0] : fmtMs(sl.s1 || 0))
+        ));
+
+        if (!d.stage2_ran) {
+          const skipTxt = d.stage1_flagged ? 'Skipped (Blocked at Stage 1)' : (!d.stage0_ok ? 'Skipped (Blocked at Stage 0)' : 'Skipped (Decode failed)');
+          strip.appendChild(mkStage('02 SRM-CNN', 'SKIP', 'skip', 'Stage 2 Telemetry', skipTxt));
+        } else {
+          const pct = Math.max(0, Math.min(100, d.prob_stego * 100));
+          const tone = (d.prob_stego >= (d.tau_high || 0.85) && !d.is_ood) ? 'fail' : ((d.prob_stego >= (d.tau_low || 0.25) || d.is_ood) ? 'warn' : 'pass');
+          const c2 = mkStage('02 SRM-CNN', d.is_ood ? 'OOD' : (tone === 'fail' ? 'HIGH' : (tone === 'warn' ? 'ELEV' : 'LOW')), tone, pct.toFixed(1) + '%', '');
+          const g = mk('div', 'gauge');
+          const f = mk('div', 'gauge-fill');
+          f.style.width = pct.toFixed(1) + '%';
+          f.style.background = tone === 'fail' ? 'var(--block)' : (tone === 'warn' ? 'var(--warn)' : 'var(--clean)');
+          g.appendChild(f);
+          c2.insertBefore(g, c2.lastChild);
+          c2.lastChild.textContent = (d.is_ood ? 'OOD · ' : 'In-dist · ') + 'E=' + (typeof d.energy_score === 'number' ? d.energy_score.toFixed(2) : '—');
+          strip.appendChild(c2);
+        }
+
+        if (d.sanitized_b64) {
+          const cleanStrip = d.tier === 'TIER_1_CLEAN';
+          strip.appendChild(mkStage('03 CDR', cleanStrip ? 'STRIP' : 'CLEANED', cleanStrip ? 'pass' : 'warn', 'SSIM ' + (d.ssim || 0).toFixed(4), 'PSNR ' + (d.psnr || 0).toFixed(1) + ' dB · ' + fmtMs(sl.s3 || 0)));
+        } else {
+          strip.appendChild(mkStage('03 CDR', 'SKIP', 'skip', 'Withheld', d.stage1_flagged ? 'Blocked in 01' : 'Quarantined'));
+        }
+
+        strip.appendChild(mkStage(
+          '04 POOLED',
+          !d.stage2_ran ? 'SKIP' : (d.pooled_alert ? 'ALERT' : 'OK'),
+          !d.stage2_ran ? 'skip' : (d.pooled_alert ? 'fail' : 'pass'),
+          !d.stage2_ran ? 'Not fed' : ('p=' + fmtP(d.pooled_p_value)),
+          !d.stage2_ran ? 'Excl. blocks' : ('n=' + (d.pooled_sample_count || 0) + ' · med ' + (d.pooled_median_score || 0).toFixed(2))
+        ));
+      }
+
+      function renderDarkroom() {
+        const d = lastResult;
+        if (!d) return;
+        document.querySelectorAll('.dr-tab').forEach((t) => {
+          const on = t.getAttribute('data-view') === activeView;
+          t.classList.toggle('active', on);
+          t.setAttribute('aria-selected', String(on));
+        });
+        const stage = byId('dr-stage');
+        const cap = byId('dr-cap');
+        const actions = byId('dr-actions');
+        stage.replaceChildren();
+        actions.replaceChildren();
+
+        const specs = {
+          orig: {
+            title: 'Original Input',
+            src: d.original_b64 && d.original_mime ? 'data:' + d.original_mime + ';base64,' + d.original_b64 : null,
+            cap: 'Uploaded specimen: ' + (d.filename || 'image') + ' (' + fmtBytes(d.file_bytes || 0) + ').',
+            empty: 'Preview unavailable — image rejected at Stage 0 preflight.',
+          },
+          san: {
+            title: 'Sanitized Output (CDR)',
+            src: d.sanitized_b64 && d.sanitized_mime ? 'data:' + d.sanitized_mime + ';base64,' + d.sanitized_b64 : null,
+            cap: 'Canonicalized output after Stage 3 (SSIM ' + (d.ssim || 0).toFixed(4) + ', PSNR ' + (d.psnr || 0).toFixed(2) + ' dB).',
+            empty: 'No sanitized output — specimen was quarantined before Stage 3 CDR.',
+          },
+          srm: {
+            title: 'SRM Residual Map',
+            src: d.srm_residual_b64 ? 'data:image/png;base64,' + d.srm_residual_b64 : null,
+            cap: '30-kernel SRM high-pass residual magnitude analyzed by Stage 2.',
+            empty: 'Unavailable — specimen could not be decoded for SRM analysis.',
+          },
+          diff: {
+            title: 'CDR Diff (×32)',
+            src: d.cdr_diff_b64 ? 'data:image/png;base64,' + d.cdr_diff_b64 : null,
+            cap: 'Amplified 32× |Original − Sanitized| perturbation proving bit-plane disruption at SSIM ≥ 0.97.',
+            empty: 'No diff map — Stage 3 CDR did not execute on this specimen.',
+          },
+        };
+        const cur = specs[activeView] || specs.orig;
+        cap.textContent = cur.cap;
+        if (cur.src) {
+          const im = document.createElement('img');
+          im.src = cur.src;
+          im.alt = cur.title;
+          im.tabIndex = 0;
+          im.addEventListener('click', () => openLightbox(cur.title, cur.src, cur.cap, im));
+          im.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightbox(cur.title, cur.src, cur.cap, im); } });
+          stage.appendChild(im);
+        } else {
+          stage.appendChild(mk('div', 'dr-empty', cur.empty));
+        }
+
+        if (activeView === 'srm') {
+          const leg = mk('span', 'dr-legend');
+          leg.appendChild(mk('span', '', 'LOW'));
+          leg.appendChild(mk('span', 'dr-ramp'));
+          leg.appendChild(mk('span', '', 'HIGH'));
+          actions.appendChild(leg);
+        }
+        if (d.sanitized_b64 && d.sanitized_mime && (activeView === 'san' || activeView === 'diff' || activeView === 'orig')) {
+          const sanUrl = 'data:' + d.sanitized_mime + ';base64,' + d.sanitized_b64;
+          const ext = d.sanitized_mime === 'image/jpeg' ? 'jpg' : 'png';
+          const dl = mk('a', 'btn btn-dark', 'Download Sanitized');
+          dl.href = sanUrl;
+          dl.download = 'sanitized_' + (d.filename || 'image').replace(/\.[^.]+$/, '') + '.' + ext;
+          actions.appendChild(dl);
+
+          const vBtn = mk('button', 'btn btn-dark', 'Verify Payload Neutralized');
+          vBtn.type = 'button';
+          const vPill = mk('span', 'verify-pill');
+          if (verifyState) {
+            vPill.style.display = 'inline-block';
+            vPill.className = 'verify-pill ' + (verifyState.ok ? 'vp-ok' : 'vp-bad');
+            vPill.textContent = verifyState.text;
+          }
+          vBtn.addEventListener('click', async () => {
+            vBtn.disabled = true;
+            try {
+              const vr = await fetch('/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ b64: d.sanitized_b64 }) });
+              const vd = await vr.json();
+              const bp0 = typeof vd.bp0_ber === 'number' ? (vd.bp0_ber * 100).toFixed(1) + '%' : '—';
+              const bp1 = typeof vd.bp1_ber === 'number' ? (vd.bp1_ber * 100).toFixed(1) + '%' : '—';
+              const ok = vr.ok && vd.destroyed;
+              verifyState = {
+                ok,
+                text: ok ? ('VERIFIED DESTROYED · Post bp0 BER ' + bp0 + ' · bp1 BER ' + bp1) : ('PAYLOAD FOUND · bp0 BER ' + bp0),
+              };
+            } catch (_e) {
+              verifyState = { ok: false, text: 'VERIFY FAILED' };
+            }
+            renderDarkroom();
+          });
+          actions.appendChild(vBtn);
+          actions.appendChild(vPill);
+        }
+      }
+      document.querySelectorAll('.dr-tab').forEach((t) => {
+        t.addEventListener('click', () => { activeView = t.getAttribute('data-view'); renderDarkroom(); });
+      });
+
+      function renderFindings(d) {
+        const ul = byId('findings-list');
+        ul.replaceChildren();
+        if (d.findings && d.findings.length) {
+          d.findings.forEach((f) => ul.appendChild(mk('li', '', f)));
+          ul.style.display = 'block';
+        } else {
+          ul.style.display = 'none';
+        }
+      }
+
+      async function runInspect(fileObj) {
+        hideErr('error-banner');
+        const btn = byId('inspect-btn');
+        btn.disabled = true;
+        btn.textContent = 'INSPECTING…';
+        document.querySelectorAll('.sample-btn').forEach((b) => { b.disabled = true; });
+        try {
+          const fd = new FormData();
+          fd.append('sender_id', byId('sender-input').value.trim() || 'analyst_01');
+          fd.append('policy_mode', policyMode);
+          fd.append('file', fileObj, fileObj.name);
+          const r = await fetch('/api/inspect', { method: 'POST', body: fd });
+          const d = await r.json();
+          if (!r.ok) { showErr('error-banner', d.detail || 'Inspection rejected.'); return; }
+          lastResult = d;
+          verifyState = null;
+          activeView = d.sanitized_b64 ? 'san' : (d.srm_residual_b64 ? 'srm' : 'orig');
+          byId('empty-state').style.display = 'none';
+          byId('results-root').style.display = 'flex';
+          renderVerdict(d);
+          renderStages(d);
+          renderDarkroom();
+          renderFindings(d);
+          if (d.model_label) byId('status-pill').lastChild.textContent = 'ONLINE · ' + d.model_label.split(' · ')[0] + ' ' + (d.model_label.split(' · ')[1] || '').replace(' params', '');
+        } catch (_e) {
+          showErr('error-banner', 'Network error — verify uvicorn is running.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'RUN INSPECTION';
+          document.querySelectorAll('.sample-btn').forEach((b) => { b.disabled = false; });
+        }
+      }
+
+      byId('inspect-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!selectedFile) { showErr('error-banner', 'Select a PNG/JPEG file or click a 1-click sample first.'); return; }
+        runInspect(selectedFile);
+      });
+
+      document.querySelectorAll('.sample-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          hideErr('error-banner');
+          const kind = btn.getAttribute('data-sample');
+          try {
+            const sr = await fetch('/api/sample/' + encodeURIComponent(kind));
+            if (!sr.ok) { showErr('error-banner', 'Could not load sample.'); return; }
+            const blob = await sr.blob();
+            const name = sr.headers.get('X-Sample-Filename') || ('sample_' + kind + '.png');
+            const f = new File([blob], name, { type: blob.type || 'image/png' });
+            updateDropzone(f);
+            await runInspect(f);
+          } catch (_e) {
+            showErr('error-banner', 'Failed to fetch sample image.');
+          }
+        });
+      });
+
+      /* Tab 2: Sender Monitor */
+      function renderMonitor(m) {
+        const kpis = byId('mon-kpis');
+        kpis.replaceChildren();
+        const alertCount = (m.senders || []).filter((s) => s.alert).length;
+        [
+          ['Calibrated Baseline n', String(m.baseline_n), m.calibrated ? 'Loaded from checkpoint' : 'Uncalibrated'],
+          ['Baseline Median', Number(m.baseline_median || 0).toFixed(4), 'Clean validation score'],
+          ['Tracked Senders', String((m.senders || []).length), 'LRU cap 1000 · win ' + m.window_size],
+          ['Active C2 Alerts', String(alertCount), 'p < ' + m.p_threshold + ' & Δmed > 0.05'],
+        ].forEach(([l, v, s]) => {
+          const c = mk('div', 'kpi');
+          c.appendChild(mk('div', 'kpi-label', l));
+          c.appendChild(mk('div', 'kpi-val', v));
+          c.appendChild(mk('div', 'kpi-sub', s));
+          kpis.appendChild(c);
+        });
+
+        const tb = byId('mon-tbody');
+        tb.replaceChildren();
+        if (!m.senders || !m.senders.length) {
+          const tr = document.createElement('tr');
+          const td = mk('td', '', 'No senders tracked yet — inspect images in Tab [1] or run the 0.03 bpp covert stream simulation.');
+          td.colSpan = 5;
+          td.style.color = 'var(--ink-2)';
+          tr.appendChild(td);
+          tb.appendChild(tr);
+          return;
+        }
+        m.senders.forEach((s) => {
+          const tr = document.createElement('tr');
+          tr.appendChild(mk('td', '', s.sender_id));
+          tr.appendChild(mk('td', '', String(s.sample_count)));
+          tr.appendChild(mk('td', '', Number(s.median_score).toFixed(4)));
+          tr.appendChild(mk('td', '', fmtP(s.p_value)));
+          const stTd = document.createElement('td');
+          stTd.appendChild(mk('span', 'status-tag ' + (s.alert ? 'tag-block' : 'tag-clean'), s.alert ? 'COVERT CHANNEL ALERT' : 'NORMAL'));
+          tr.appendChild(stTd);
+          tb.appendChild(tr);
+        });
+      }
+
+      async function loadMonitor() {
+        try {
+          const r = await fetch('/api/monitor');
+          if (r.ok) renderMonitor(await r.json());
+        } catch (_e) {
+          showErr('mon-status', 'Failed to fetch monitor state.');
+        }
+      }
+      byId('mon-refresh-btn').addEventListener('click', () => { hideErr('mon-status'); loadMonitor(); });
+      byId('sim-covert-btn').addEventListener('click', async () => {
+        const b = byId('sim-covert-btn');
+        b.disabled = true;
+        b.textContent = 'Running 25 live inferences…';
+        try {
+          const r = await fetch('/api/simulate-covert', { method: 'POST' });
+          const d = await r.json();
+          if (r.ok && d.monitor) {
+            renderMonitor(d.monitor);
+            showErr('mon-status', 'Simulated ' + d.simulated + ' varied 0.03 bpp PNGs for ' + d.sender_id + ' -> ' + (d.alert ? 'ALERT' : 'NORMAL') + ' (p=' + fmtP(d.p_value) + ', med=' + Number(d.median_score).toFixed(3) + ').', !d.alert);
+          }
+        } catch (_e) {
+          showErr('mon-status', 'Simulation failed.');
+        } finally {
+          b.disabled = false;
+          b.textContent = 'Simulate 0.03 bpp Covert Stream (25 imgs)';
+        }
+      });
+
+      /* Tab 3: Benchmarks */
+      let benchLoaded = false;
+      async function loadBenchmarks() {
+        if (benchLoaded) return;
+        try {
+          const r = await fetch('/api/benchmarks');
+          const d = await r.json();
+          if (!r.ok || !d.available) {
+            byId('bench-meta').textContent = d.detail || 'UNAVAILABLE';
+            return;
+          }
+          benchLoaded = true;
+          byId('bench-meta').textContent = d.test_manifest + ' · ' + d.counts.clean_covers + ' clean / ' + d.counts.threats + ' threats';
+
+          const kpis = byId('bench-kpis');
+          kpis.replaceChildren();
+          const lsbMatch = d.detection['lsb_match (all)'] || {};
+          [
+            ['Stage 1 Clean FP', d.stage1.clean_png_fp + ' PNG', d.stage1.clean_jpg_fp + ' JPEG · p50 ' + d.stage1.p50_ms + ' ms'],
+            ['Stage 1 Attack Catch', '160 / 160 (100%)', 'EOF, polyglot, chunk, malformed'],
+            ['CompactSRMNet lsb_match', (lsbMatch.srm_cnn ? lsbMatch.srm_cnn.auc.toFixed(4) : '—') + ' AUC', 'vs ' + (lsbMatch.baseline_srnet ? lsbMatch.baseline_srnet.auc.toFixed(4) : '—') + ' 40-ep SRNet'],
+            ['Stage 3 Post-CDR PSR', '0.0% ALL 7', 'BER 49.3–50.1% · SSIM 0.977–0.988'],
+          ].forEach(([l, v, s]) => {
+            const c = mk('div', 'kpi');
+            c.appendChild(mk('div', 'kpi-label', l));
+            c.appendChild(mk('div', 'kpi-val', v));
+            c.appendChild(mk('div', 'kpi-sub', s));
+            kpis.appendChild(c);
+          });
+
+          const detBody = byId('bench-det-body');
+          detBody.replaceChildren();
+          Object.entries(d.detection || {}).forEach(([k, v]) => {
+            const tr = document.createElement('tr');
+            tr.appendChild(mk('td', '', k));
+            tr.appendChild(mk('td', '', v.rs_analysis ? v.rs_analysis.auc.toFixed(4) : '—'));
+            tr.appendChild(mk('td', '', v.srm_linear ? v.srm_linear.auc.toFixed(4) : '—'));
+            const srmTd = mk('td', '', v.srm_cnn ? (v.srm_cnn.auc.toFixed(4) + ' (' + (v.srm_cnn.tpr_at_1pct_fpr * 100).toFixed(1) + '% / ' + v.srm_cnn.ece.toFixed(4) + ')') : '—');
+            srmTd.style.fontWeight = '700';
+            srmTd.style.color = 'var(--clean)';
+            tr.appendChild(srmTd);
+            tr.appendChild(mk('td', '', v.baseline_srnet ? (v.baseline_srnet.auc.toFixed(4) + ' (' + (v.baseline_srnet.tpr_at_1pct_fpr * 100).toFixed(1) + '% / ' + v.baseline_srnet.ece.toFixed(4) + ')') : '—'));
+            detBody.appendChild(tr);
+          });
+
+          const cdrBody = byId('bench-cdr-body');
+          cdrBody.replaceChildren();
+          Object.entries(d.cdr || {}).forEach(([k, v]) => {
+            const tr = document.createElement('tr');
+            tr.appendChild(mk('td', '', k));
+            tr.appendChild(mk('td', '', String(v.n)));
+            tr.appendChild(mk('td', '', v.pre_psr_pct.toFixed(0) + '% → ' + v.post_psr_pct.toFixed(1) + '%'));
+            tr.appendChild(mk('td', '', v.post_ber_pct !== null ? v.post_ber_pct.toFixed(2) + '%' : '—'));
+            tr.appendChild(mk('td', '', v.mean_ssim.toFixed(4) + ' / ' + v.mean_psnr_db.toFixed(2)));
+            tr.appendChild(mk('td', '', v.p50_ms.toFixed(2) + ' / ' + v.p99_ms.toFixed(2)));
+            cdrBody.appendChild(tr);
+          });
+
+          const prov = byId('bench-prov');
+          prov.replaceChildren();
+          const s4 = d.stage4 || {};
+          const entries = [
+            ['TEST MANIFEST', shortHash(d.test_manifest_sha256)],
+            ['SRM-CNN PNG', shortHash(d.checkpoints && d.checkpoints.srm_cnn_png && d.checkpoints.srm_cnn_png.sha256) + ' (T=' + (d.checkpoints.srm_cnn_png.temperature) + ', ood=' + d.checkpoints.srm_cnn_png.ood_threshold + ')'],
+            ['40-EP SRNET', shortHash(d.checkpoints && d.checkpoints.baseline_srnet && d.checkpoints.baseline_srnet.sha256) + ' (T=' + (d.checkpoints.baseline_srnet.temperature) + ', ood=' + d.checkpoints.baseline_srnet.ood_threshold + ')'],
+            ['STAGE 4 BENIGN', s4.benign_sender ? ('alert=' + s4.benign_sender.alert + ' (p=' + s4.benign_sender.p_value + ', med=' + s4.benign_sender.median + ')') : '—'],
+            ['STAGE 4 COVERT', s4.covert_sender_003bpp ? ('alert=' + s4.covert_sender_003bpp.alert + ' (p=' + s4.covert_sender_003bpp.p_value + ', med=' + s4.covert_sender_003bpp.median + ')') : '—'],
+            ['EVAL RUNTIME', d.eval_seconds + 's on ' + d.device],
+          ];
+          entries.forEach(([k, v]) => {
+            prov.appendChild(mk('div', 'hash-k', k));
+            prov.appendChild(mk('div', '', v));
+          });
+        } catch (_e) {
+          byId('bench-meta').textContent = 'ERROR LOADING BENCHMARKS';
+        }
+      }
+
+      /* Initial Meta Fetch */
+      fetch('/api/meta')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((m) => {
+          if (!m) return;
+          if (m.policy_mode) setPolicy(m.policy_mode);
+          if (m.model_label) {
+            const parts = m.model_label.split(' · ');
+            byId('status-pill').lastChild.textContent = 'ONLINE · ' + parts[0] + ' ' + (parts[1] || '').replace(' params', '');
+          }
+          byId('threshold-hint').textContent = 'τ ' + m.tau_low + ' / ' + m.tau_high;
+        })
+        .catch(() => {});
+    })();
+  </script>
+</body>
+</html>

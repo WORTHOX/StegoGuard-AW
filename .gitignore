@@ -28,6 +28,7 @@ data/raw_div2k/
 data/real/
 data/div2k/
 checkpoints/*.pt
+!checkpoints/stegoguard_stage2.pt
 checkpoints/*.npz
 results/*.png
 Akshay_Kate_StegoGuard_AICS_Project_Report.pdf

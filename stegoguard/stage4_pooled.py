@@ -88,3 +88,41 @@ class PooledMonitor:
         alert = bool(p_val < self.p_threshold and med > base_med + 0.05)
         reason = f"Covert channel detected (p={p_val:.4e}, med={med:.3f}, base={base_med:.3f})" if alert else None
         return PooledResult(alert=alert, p_value=float(p_val), sample_count=n, median_score=med, reason=reason)
+
+    def snapshot(self) -> dict[str, object]:
+        """Returns a thread-safe telemetry snapshot of the baseline and all tracked senders."""
+        with self._lock:
+            base_list = list(self.baseline_scores)
+            items = [(sid, list(hist)) for sid, hist in reversed(self.sender_history.items())]
+
+        base_med = float(sorted(base_list)[len(base_list) // 2]) if base_list else 0.0
+        calibrated = len(base_list) >= 10
+        senders: list[dict[str, object]] = []
+        for sid, hist in items:
+            n = len(hist)
+            med = float(sorted(hist)[n // 2]) if n else 0.0
+            if calibrated and n >= self.min_samples:
+                _, pv = mannwhitneyu(hist, base_list, alternative="greater")
+                p_val = float(pv)
+                alert = bool(p_val < self.p_threshold and med > base_med + 0.05)
+            else:
+                p_val, alert = 1.0, False
+            senders.append(
+                {
+                    "sender_id": sid,
+                    "sample_count": n,
+                    "median_score": round(med, 4),
+                    "p_value": round(p_val, 8),
+                    "alert": alert,
+                }
+            )
+        senders.sort(key=lambda r: (not bool(r["alert"]), float(r["p_value"])))  # type: ignore[arg-type]
+        return {
+            "baseline_n": len(base_list),
+            "baseline_median": round(base_med, 4),
+            "calibrated": calibrated,
+            "p_threshold": self.p_threshold,
+            "min_samples": self.min_samples,
+            "window_size": self.window_size,
+            "senders": senders,
+        }
